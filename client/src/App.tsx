@@ -1,0 +1,274 @@
+import { useEffect, useRef, useState } from 'react';
+import { io, type Socket } from 'socket.io-client';
+import { QRCodeSVG } from 'qrcode.react';
+import { Check, ChevronDown, Crown, Copy, Eye, EyeOff, Info, LoaderCircle, RefreshCw, RotateCcw, Shuffle, Sparkles, Users, WandSparkles, X } from 'lucide-react';
+import { mockDeck } from './data/mockDeck';
+import type { CharacterCard, Deck } from './types';
+import type { RoomState } from './roomTypes';
+
+type GenerateResponse = { deck: Deck; cached: boolean; source?: string };
+type ReplaceCardResponse = { card: CharacterCard; cards: CharacterCard[]; source: string };
+type ApiError = { error?: string };
+type RoomAck = { ok: true; state?: RoomState } | { ok: false; error: string };
+
+export default function App() {
+  const [deck, setDeck] = useState<Deck>(mockDeck);
+  const [presets, setPresets] = useState<Deck[]>([mockDeck]);
+  const [presetCategory, setPresetCategory] = useState('Все');
+  const [recentDecks, setRecentDecks] = useState<Deck[]>(() => {
+    try { return JSON.parse(localStorage.getItem('guess-who-recent-decks') || '[]').slice(0, 5); } catch { return []; }
+  });
+  const [crossed, setCrossed] = useState<Set<string>>(new Set());
+  const [myCard, setMyCard] = useState<CharacterCard | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const [details, setDetails] = useState<CharacterCard | null>(null);
+  const [replacingCard, setReplacingCard] = useState(false);
+  const [replacementError, setReplacementError] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [roomOpen, setRoomOpen] = useState(false);
+  const [selectOpen, setSelectOpen] = useState(false);
+  const [themeInput, setThemeInput] = useState('');
+  const [roomCodeInput, setRoomCodeInput] = useState('');
+  const [nickname, setNickname] = useState(() => localStorage.getItem('guess-who-nickname') || '');
+  const [room, setRoom] = useState<RoomState | null>(null);
+  const [socketConnected, setSocketConnected] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState('');
+  const [roomError, setRoomError] = useState('');
+  const [notice, setNotice] = useState('');
+  const socketRef = useRef<Socket | null>(null);
+  const roomRef = useRef<RoomState | null>(null);
+  const autoJoinRef = useRef(false);
+  const progressKeyRef = useRef('');
+  const remaining = deck.cards.length - crossed.size;
+
+  const notify = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2600); };
+  const cleanRoomUrl = (code?: string) => {
+    const url = new URL(window.location.href);
+    if (code) url.searchParams.set('room', code); else url.searchParams.delete('room');
+    window.history.replaceState({}, '', url.toString());
+  };
+  const applyRoomState = (next: RoomState) => {
+    const previous = roomRef.current;
+    roomRef.current = next;
+    setRoom(next);
+    if (!previous) {
+      setDeck(next.deck); setCrossed(new Set()); setMyCard(null); setHidden(false);
+      return;
+    }
+    if (previous.roundId !== next.roundId) {
+      setDeck(next.deck); setCrossed(new Set()); setMyCard(null); setHidden(false);
+      if (previous.deck.id !== next.deck.id || previous.deck.theme !== next.deck.theme) notify(`Новая тема в комнате: «${next.deck.theme}»`);
+      else notify('Начат новый раунд');
+      return;
+    }
+    setDeck(next.deck);
+    const availableIds = new Set(next.deck.cards.map(card => card.id));
+    setCrossed(previousCrossed => new Set([...previousCrossed].filter(id => availableIds.has(id))));
+    setMyCard(previousCard => previousCard && availableIds.has(previousCard.id) ? next.deck.cards.find(card => card.id === previousCard.id) || null : null);
+    setDetails(previousDetails => {
+      if (!previousDetails) return null;
+      const currentCard = next.deck.cards.find(card => card.id === previousDetails.id);
+      if (currentCard) return currentCard;
+      const previousIndex = previous.deck.cards.findIndex(card => card.id === previousDetails.id);
+      return previousIndex >= 0 && next.deck.cards[previousIndex] ? next.deck.cards[previousIndex] : previousDetails;
+    });
+  };
+  const requestRoomEvent = (event: string, payload: Record<string, unknown>): Promise<RoomAck> => new Promise(resolve => {
+    const socket = socketRef.current;
+    if (!socket?.connected) return resolve({ ok: false, error: 'Нет соединения с сервером комнаты. Попробуйте ещё раз.' });
+    socket.emit(event, payload, (result: RoomAck) => resolve(result));
+  });
+  const joinRoom = async (code: string, fromLink = false) => {
+    const normalized = code.trim().toUpperCase();
+    if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/.test(normalized)) {
+      setRoomError('Введите код комнаты из четырёх символов.'); return;
+    }
+    setRoomError('');
+    const result = await requestRoomEvent('room:join', { code: normalized, playerName: nickname });
+    if (!result.ok) { setRoomError(result.error); return; }
+    if (result.state) applyRoomState(result.state);
+    cleanRoomUrl(normalized); setRoomOpen(true);
+  };
+  const createRoom = async () => {
+    setRoomError('');
+    const result = await requestRoomEvent('room:create', { deck, playerName: nickname });
+    if (!result.ok) { setRoomError(result.error); return; }
+    if (result.state) { applyRoomState(result.state); cleanRoomUrl(result.state.code); }
+    setRoomOpen(true);
+  };
+  const leaveRoom = async () => {
+    const current = roomRef.current;
+    if (current) await requestRoomEvent('room:leave', { code: current.code });
+    roomRef.current = null; setRoom(null); setRoomError(''); cleanRoomUrl(); setRoomOpen(false); progressKeyRef.current = '';
+    notify('Вы вышли из комнаты');
+  };
+
+  useEffect(() => {
+    fetch('/api/decks/presets').then(async response => {
+      if (!response.ok) throw new Error();
+      const data = await response.json() as { decks?: Deck[] };
+      if (data.decks?.length) setPresets(data.decks);
+    }).catch(() => setPresets([mockDeck]));
+  }, []);
+
+  useEffect(() => {
+    const socket = io();
+    socketRef.current = socket;
+    socket.on('connect', () => {
+      setSocketConnected(true);
+      const target = new URLSearchParams(window.location.search).get('room');
+      if (target && !autoJoinRef.current) { autoJoinRef.current = true; setRoomOpen(true); void joinRoom(target, true); }
+    });
+    socket.on('disconnect', () => {
+      setSocketConnected(false);
+      if (roomRef.current) {
+        roomRef.current = null; setRoom(null); cleanRoomUrl();
+        notify('Соединение с комнатой потеряно');
+      }
+    });
+    socket.on('room:state', (state: RoomState) => applyRoomState(state));
+    socket.on('room:closed', (message: { error?: string }) => {
+      roomRef.current = null; setRoom(null); cleanRoomUrl(); setRoomError(message.error || 'Комната закрыта.'); setRoomOpen(true);
+    });
+    socket.on('connect_error', () => setRoomError('Не удалось подключиться к серверу комнат.'));
+    return () => { socket.removeAllListeners(); socket.disconnect(); socketRef.current = null; };
+  }, []);
+
+  useEffect(() => {
+    const current = room;
+    const socket = socketRef.current;
+    if (!current || !socket?.connected) { progressKeyRef.current = ''; return; }
+    const hasPickedCard = Boolean(myCard);
+    const key = `${current.code}:${current.roundId}:${crossed.size}:${hasPickedCard}:${deck.cards.length}`;
+    if (key === progressKeyRef.current) return;
+    progressKeyRef.current = key;
+    socket.emit('room:updateProgress', { code: current.code, remaining, hasPickedCard }, () => {});
+  }, [room?.code, room?.roundId, crossed.size, myCard, deck.cards.length, remaining]);
+
+  const activateDeck = (next: Deck, message = `Колода «${next.theme}» готова`) => {
+    setDeck(next); setCrossed(new Set()); setMyCard(null); setHidden(false);
+    setDetails(null); setSelectOpen(false); setPickerOpen(false); setGenerationError('');
+    notify(message);
+    const current = roomRef.current;
+    if (current) void requestRoomEvent('room:setDeck', { code: current.code, deck: next }).then(result => {
+      if (!result.ok) { setRoomError(result.error); notify(result.error); }
+    });
+  };
+  const generate = async (forceRefresh = false) => {
+    setGenerating(true); setGenerationError('');
+    try {
+      const response = await fetch('/api/decks/generate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: themeInput, ...(forceRefresh ? { forceRefresh: true } : {}) })
+      });
+      const result = await response.json() as GenerateResponse & ApiError;
+      if (!response.ok) throw new Error(result.error || 'Не удалось создать колоду.');
+      const nextRecent = [result.deck, ...recentDecks.filter(item => item.theme.toLocaleLowerCase('ru') !== result.deck.theme.toLocaleLowerCase('ru'))].slice(0, 5);
+      setRecentDecks(nextRecent); localStorage.setItem('guess-who-recent-decks', JSON.stringify(nextRecent));
+      activateDeck(result.deck, result.cached ? 'Загружено из кэша' : `Колода «${result.deck.theme}» готова${result.source ? ` · ${result.source}` : ''}`);
+    } catch (error) {
+      setGenerationError(error instanceof Error ? error.message : 'Не удалось создать колоду.');
+    } finally { setGenerating(false); }
+  };
+  const replaceCard = async () => {
+    const rejected = details;
+    if (!rejected || replacingCard) return;
+    setReplacingCard(true); setReplacementError('');
+    try {
+      const response = await fetch('/api/decks/replace-card', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deckId: deck.id, theme: deck.theme, cardId: rejected.id, cards: deck.cards })
+      });
+      const result = await response.json() as ReplaceCardResponse & ApiError;
+      if (!response.ok) throw new Error(result.error || 'Не удалось заменить карточку.');
+      setDeck(previous => ({ ...previous, cards: result.cards }));
+      setDetails(result.card);
+      setCrossed(previous => { const next = new Set(previous); next.delete(rejected.id); return next; });
+      setMyCard(previous => previous?.id === rejected.id ? null : previous);
+      setRecentDecks(previous => {
+        const next = previous.map(item => item.id === deck.id ? { ...item, cards: result.cards } : item);
+        localStorage.setItem('guess-who-recent-decks', JSON.stringify(next));
+        return next;
+      });
+      const currentRoom = roomRef.current;
+      if (currentRoom) {
+        void requestRoomEvent('room:replaceCard', { code: currentRoom.code, oldCardId: rejected.id, newCard: result.card, cards: result.cards }).then(ack => {
+          if (!ack.ok) setReplacementError(ack.error);
+        });
+      }
+      notify(`Заменено: «${rejected.name}» → «${result.card.name}» · ${result.source}`);
+    } catch (error) {
+      setReplacementError(error instanceof Error ? error.message : 'Не удалось заменить карточку.');
+    } finally { setReplacingCard(false); }
+  };
+  const chooseRandom = () => {
+    const options = deck.cards.filter(card => card.id !== myCard?.id);
+    if (options.length) setMyCard(options[Math.floor(Math.random() * options.length)]);
+    setHidden(false); setSelectOpen(false);
+  };
+  const selectCard = (card: CharacterCard) => { setMyCard(card); setHidden(false); setSelectOpen(false); setDetails(null); };
+  const reset = () => {
+    if (crossed.size && window.confirm(`Снять вычеркивание со всех ${crossed.size} карт?`)) setCrossed(new Set());
+  };
+  const toggleCrossed = (id: string) => setCrossed(previous => {
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const copyRoomLink = async () => {
+    if (!room) return;
+    const link = `${window.location.origin}/?room=${room.code}`;
+    try { await navigator.clipboard.writeText(link); notify('Ссылка скопирована'); }
+    catch {
+      const field = document.createElement('textarea');
+      field.value = link; field.style.position = 'fixed'; field.style.opacity = '0';
+      document.body.appendChild(field); field.select();
+      const copied = document.execCommand('copy'); field.remove();
+      if (copied) notify('Ссылка скопирована'); else setRoomError('Не удалось скопировать ссылку.');
+    }
+  };
+  const startNewRound = async () => {
+    if (!room || !window.confirm('Начать новый раунд для всех игроков?')) return;
+    const result = await requestRoomEvent('room:newRound', { code: room.code });
+    if (!result.ok) setRoomError(result.error);
+  };
+  const saveNickname = (value: string) => { setNickname(value); localStorage.setItem('guess-who-nickname', value); };
+  const opponents = room?.players.filter(player => player.id !== socketRef.current?.id) || [];
+  const roomLink = room ? `${window.location.origin}/?room=${room.code}` : '';
+
+  const presetCategories = [...new Set(presets.map(preset => preset.category).filter((category): category is string => Boolean(category)))];
+  const visiblePresets = presets.filter(preset => presetCategory === 'Все' || preset.category === presetCategory);
+  return <div className="min-h-screen pb-12">
+    <header className="sticky top-0 z-20 border-b border-white/[.08] bg-[#0d0f15]/90 backdrop-blur-xl">
+      <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-300/10 text-amber-200"><Crown size={19}/></div><div className="min-w-0"><h1 className="truncate text-sm font-bold tracking-wide text-white sm:text-base">{deck.theme}</h1><p className="text-xs text-slate-400">Осталось: <span className="font-semibold text-slate-200">{remaining} / {deck.cards.length}</span></p></div></div>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2"><button onClick={() => setPickerOpen(true)} className="flex items-center gap-1 rounded-lg bg-violet-300 px-2.5 py-2 text-xs font-bold text-slate-950 hover:bg-violet-200 sm:gap-1.5 sm:px-3 sm:text-sm"><WandSparkles size={14}/><span className="hidden sm:inline">Сменить тему</span><span className="sm:hidden">Тема</span></button><button onClick={() => { setRoomError(''); setRoomOpen(true); }} className={`flex items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-bold sm:gap-1.5 sm:px-3 sm:text-sm ${room?'border-emerald-300/25 bg-emerald-300/10 text-emerald-100':'border-white/10 text-slate-200 hover:bg-white/[.06]'}`}><Users size={14}/>{room?<><span>{room.code}</span><span className="text-emerald-200/70">· {room.players.length}</span></>:'Комната'}</button><button onClick={reset} disabled={!crossed.size} className="flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-2 text-xs font-medium text-slate-300 hover:text-rose-200 disabled:opacity-40 sm:gap-2 sm:px-3 sm:text-sm"><RotateCcw size={14}/><span className="hidden sm:inline">Сбросить поле</span><span className="sm:hidden">Сброс</span></button></div>
+        </div>
+        {room&&<div className="mt-2 flex gap-2 overflow-x-auto pb-0.5 text-[10px] sm:text-xs">{opponents.length ? opponents.map(player=><div key={player.id} className="shrink-0 rounded-full border border-white/[.08] bg-white/[.035] px-2.5 py-1 text-slate-300"><span className="font-semibold">{player.name}:</span> {player.remaining} / {room.deck.cards.length} · {player.hasPickedCard?'герой выбран':'выбирает героя'}</div>) : <div className="shrink-0 rounded-full border border-white/[.08] bg-white/[.035] px-2.5 py-1 text-slate-500">Ожидаем соперника...</div>}</div>}
+        <div className="mt-3 rounded-xl border border-white/[.07] bg-white/[.035] p-3 sm:flex sm:items-center sm:justify-between sm:gap-4"><div className="flex min-w-0 items-center gap-3"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet-300/10 text-violet-200"><Sparkles size={16}/></div><div className="min-w-0 flex-1"><div className="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Мой персонаж</div>{myCard?<div className="mt-0.5 flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor:myCard.accentColor}}/><span className={`truncate text-sm font-semibold text-slate-100 ${hidden?'select-none blur-sm':''}`}>{myCard.name}</span><button onClick={()=>setHidden(!hidden)} aria-label={hidden?'Показать имя':'Скрыть имя'} className="rounded p-1 text-slate-400 hover:bg-white/10 hover:text-white">{hidden?<Eye size={15}/>:<EyeOff size={15}/>}</button></div>:<div className="mt-0.5 text-xs text-slate-400">Выберите героя вручную или случайно</div>}</div></div>
+          <div className="mt-3 flex gap-2 sm:mt-0">{myCard?<><button onClick={()=>setSelectOpen(!selectOpen)} className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[.06]">Сменить <ChevronDown size={14}/></button><button onClick={chooseRandom} aria-label="Случайный персонаж" className="rounded-lg border border-white/10 px-3 py-2 text-slate-300 hover:bg-white/[.06]"><Shuffle size={14}/></button></>:<button onClick={chooseRandom} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-violet-300 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-violet-200"><Shuffle size={14}/>Случайный</button>}</div>
+          {selectOpen&&<div className="mt-3 grid max-h-36 grid-cols-2 gap-1 overflow-y-auto border-t border-white/[.07] pt-2 sm:absolute sm:right-6 sm:top-[112px] sm:z-30 sm:w-80 sm:rounded-xl sm:border sm:bg-[#171a23] sm:p-2">{deck.cards.map(card=><button key={card.id} onClick={()=>selectCard(card)} className="truncate rounded-md px-2 py-1.5 text-left text-xs text-slate-300 hover:bg-white/10">{card.name}</button>)}</div>}
+        </div>
+      </div>
+    </header>
+
+    <main className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-10"><div className="mb-5 flex items-end justify-between gap-4"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-violet-300">Детективная игра</p><h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">Кто перед тобой?</h2></div><p className="hidden text-xs text-slate-500 sm:block">Нажми на карточку, чтобы исключить героя</p></div>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4">{deck.cards.map((card,index)=>{const isCrossed=crossed.has(card.id);return <article key={card.id} role="button" tabIndex={0} aria-label={`${card.name}${isCrossed?', вычеркнут':''}`} aria-pressed={isCrossed} onClick={()=>toggleCrossed(card.id)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCrossed(card.id);}}} className={`card-enter group relative min-h-[142px] cursor-pointer overflow-hidden rounded-xl border p-3 transition-all duration-300 sm:min-h-[166px] sm:p-4 ${isCrossed?'scale-[.98] border-white/[.04] bg-[#111319]/60 opacity-40 grayscale':'border-white/[.085] bg-[#151821]/90 hover:-translate-y-0.5 hover:border-white/20 hover:bg-[#1a1e29]'}`} style={{animationDelay:`${index*25}ms`}}><div className="absolute inset-x-0 top-0 h-[3px]" style={{backgroundColor:card.accentColor}}/><button aria-label={`Досье: ${card.name}`} onClick={event=>{event.stopPropagation();setDetails(card);}} className="absolute right-2.5 top-2.5 z-10 grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-black/20 text-slate-400 hover:text-violet-100"><Info size={14}/></button><div className="mb-3 mt-1 pr-7"><h3 className={`text-sm font-bold leading-tight text-slate-100 sm:text-base ${isCrossed?'line-through decoration-rose-300/80 decoration-2':''}`}>{card.name}</h3><p className="mt-1.5 text-[10px] font-medium text-slate-400 sm:text-xs">{card.tagline}</p></div><div className="flex flex-wrap gap-1">{card.tags.map(tag=><span key={tag} className="rounded-md border border-white/[.055] bg-white/[.045] px-1.5 py-1 text-[9px] text-slate-400 sm:text-[10px]">{tag}</span>)}</div>{isCrossed&&<div className="pointer-events-none absolute inset-0 grid place-items-center"><span className="rotate-[-12deg] rounded border border-rose-200/30 bg-rose-950/60 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-rose-200">Исключён</span></div>}</article>;})}</div>
+      <div className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-violet-300"/>Нажми «i» для досье — карточка останется на поле</div>
+    </main>
+
+    {roomOpen&&<div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>setRoomOpen(false)}><section role="dialog" aria-modal="true" aria-labelledby="room-title" onClick={event=>event.stopPropagation()} className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-200">Совместная игра</p><h2 id="room-title" className="mt-1 text-xl font-bold text-white">{room?'Комната':'Игра с друзьями'}</h2></div><button aria-label="Закрыть" onClick={()=>setRoomOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><X size={18}/></button></div>
+      {!room?<><label className="block text-xs font-medium text-slate-400">Ваше имя (необязательно)<input value={nickname} onChange={event=>saveNickname(event.target.value)} maxLength={24} placeholder="Ваше имя (необязательно)" className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#0e1016] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-emerald-200/40"/></label><button disabled={!socketConnected} onClick={()=>void createRoom()} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Users size={16}/>Создать комнату</button><div className="my-5 flex items-center gap-3 text-[10px] uppercase tracking-widest text-slate-600"><span className="h-px flex-1 bg-white/10"/>или войдите по коду<span className="h-px flex-1 bg-white/10"/></div><form onSubmit={event=>{event.preventDefault();void joinRoom(roomCodeInput);}} className="flex gap-2"><input aria-label="Код комнаты" value={roomCodeInput} onChange={event=>setRoomCodeInput(event.target.value.toUpperCase().replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g,'').slice(0,4))} maxLength={4} placeholder="КОД" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0e1016] px-3 py-2.5 text-center font-mono text-lg font-bold tracking-[.35em] text-white outline-none placeholder:text-slate-600"/><button disabled={!socketConnected||roomCodeInput.length!==4} className="rounded-lg border border-white/10 px-5 text-sm font-bold text-slate-100 disabled:opacity-40">Войти</button></form>{!socketConnected&&<p className="mt-3 text-xs text-slate-500">Подключаемся к серверу комнат…</p>}</>:<><div className="grid gap-5 sm:grid-cols-[1fr_auto]"><div><p className="text-xs text-slate-500">Код комнаты</p><div className="mt-1 font-mono text-4xl font-black tracking-[.2em] text-white">{room.code}</div><button onClick={()=>void copyRoomLink()} className="mt-3 flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[.05]"><Copy size={14}/>Скопировать ссылку</button><p className="mt-2 break-all text-[10px] text-slate-600">{roomLink}</p></div><div className="mx-auto rounded-xl bg-white p-3 text-center"><QRCodeSVG value={roomLink} size={144} level="H" marginSize={3}/><p className="mt-2 text-[10px] font-medium text-slate-700">Отсканируйте с телефона друга</p></div></div><div className="mt-5"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Игроки · {room.players.length}</h3><ul className="space-y-2">{room.players.map(player=><li key={player.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/[.06] bg-white/[.025] px-3 py-2"><span className="min-w-0 truncate text-sm font-semibold text-slate-200">{player.name}{player.id===socketRef.current?.id?' (вы)':''}{player.isHost&&<span className="ml-2 rounded-full bg-amber-300/10 px-2 py-0.5 text-[9px] text-amber-200">Ведущий</span>}</span><span className="shrink-0 text-right text-[10px] text-slate-400">осталось {player.remaining} / {room.deck.cards.length}<span className={`ml-2 rounded-full px-2 py-1 ${player.hasPickedCard?'bg-emerald-300/10 text-emerald-200':'bg-white/[.06] text-slate-400'}`}>{player.hasPickedCard?'Герой выбран':'Выбирает героя'}</span></span></li>)}</ul></div><div className="mt-5 grid gap-2 sm:grid-cols-2"><button onClick={()=>void startNewRound()} className="rounded-lg bg-violet-300 px-3 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-40">Новый раунд для всех</button><button onClick={()=>void leaveRoom()} className="rounded-lg border border-rose-200/15 px-3 py-2.5 text-xs font-semibold text-rose-200 hover:bg-rose-300/[.06]">Выйти из комнаты</button></div></>}
+      {roomError&&<p role="alert" className="mt-4 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{roomError}</p>}
+    </section></div>}
+
+    {pickerOpen&&<div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!generating&&setPickerOpen(false)}><section role="dialog" aria-modal="true" aria-labelledby="picker-title" onClick={event=>event.stopPropagation()} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-violet-300">Новая партия</p><h2 id="picker-title" className="mt-1 text-xl font-bold text-white">Выберите тему</h2></div><button aria-label="Закрыть" onClick={()=>setPickerOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><X size={18}/></button></div>
+      <section className="rounded-xl border border-violet-200/10 bg-violet-200/[.035] p-4"><h3 className="text-sm font-bold text-slate-100">Своя тема (ИИ)</h3><form onSubmit={event=>{event.preventDefault();void generate();}} className="mt-3 flex flex-col gap-2 sm:flex-row"><input value={themeInput} onChange={event=>setThemeInput(event.target.value)} disabled={generating} minLength={2} maxLength={80} placeholder="Например: Наруто, Смешарики, Ведьмак, Исторические личности..." className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0e1016] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-violet-300/40 disabled:opacity-50"/><button disabled={generating||themeInput.trim().length<2} className="flex items-center justify-center gap-2 rounded-lg bg-violet-300 px-4 py-2.5 text-sm font-bold text-slate-950 disabled:opacity-50">{generating?<><LoaderCircle size={16} className="animate-spin"/>Собираем...</>:<><Sparkles size={15}/>Сгенерировать</>}</button></form>{deck.id.startsWith('ai-')&&themeInput.trim().toLocaleLowerCase('ru')===deck.theme.toLocaleLowerCase('ru')&&<button disabled={generating} onClick={()=>void generate(true)} className="mt-2 text-xs font-semibold text-violet-200">Обновить заново</button>}<div className="mt-3 flex flex-wrap gap-2">{['Ведьмак','Наруто','Властелин колец','Шрек'].map(suggestion=><button key={suggestion} type="button" onClick={()=>setThemeInput(suggestion)} className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-400 hover:text-violet-100">{suggestion}</button>)}</div>{generating&&<p className="mt-3 text-xs text-violet-200">Нейросеть собирает колоду...</p>}{generationError&&<p role="alert" className="mt-3 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{generationError}</p>}</section>
+      <section className="mt-5"><h3 className="mb-3 text-sm font-bold text-slate-100">Готовые наборы</h3><div className="mb-3 flex gap-2 overflow-x-auto pb-1">{['\u0412\u0441\u0435',...presetCategories].map(category=><button key={category} type="button" onClick={()=>setPresetCategory(category)} className={'shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors '+(presetCategory===category?'border-violet-200/40 bg-violet-200/10 text-violet-100':'border-white/10 text-slate-400 hover:text-white')}>{category}{category!=='\u0412\u0441\u0435'&&<span className="ml-1 text-slate-500">({presets.filter(preset=>preset.category===category).length})</span>}</button>)}</div><div className="grid max-h-[42vh] gap-2 overflow-y-auto pr-1 sm:grid-cols-3">{visiblePresets.map(preset=><button key={preset.id} onClick={()=>activateDeck(preset)} className="rounded-xl border border-white/[.08] bg-white/[.025] p-3 text-left hover:border-violet-200/25"><span className="block text-sm font-bold text-white">{preset.theme}</span><span className="mt-1 block text-[11px] text-slate-500">{preset.cards.length} персонажей</span><span className="mt-2 block line-clamp-2 text-[10px] text-slate-400">{preset.cards.slice(0,3).map(card=>card.name).join(' · ')}</span></button>)}</div></section>{recentDecks.length>0&&<section className="mt-5"><h3 className="mb-3 text-sm font-bold text-slate-100">Недавние колоды</h3><div className="flex flex-wrap gap-2">{recentDecks.map(recent=><button key={recent.id+recent.theme} onClick={()=>activateDeck(recent)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:text-white">{recent.theme} <span className="text-slate-500">· {recent.cards.length}</span></button>)}</div></section>}</section></div>}
+
+    {details&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!replacingCard&&setDetails(null)}><section role="dialog" aria-modal="true" aria-labelledby="dossier-title" onClick={event=>event.stopPropagation()} className="w-full max-w-lg rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div className="flex items-start gap-3"><div className="mt-1 h-10 w-1 rounded-full" style={{backgroundColor:details.accentColor}}/><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">Досье персонажа</p><h2 id="dossier-title" className="mt-1 text-xl font-bold text-white">{details.name}</h2><p className="mt-1 text-xs text-slate-400">{details.tagline}</p></div></div><button aria-label="Закрыть" disabled={replacingCard} onClick={()=>setDetails(null)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-40"><X size={18}/></button></div><p className="text-sm leading-relaxed text-slate-300">{details.dossier.summary}</p><div className="mt-5"><h3 className="mb-2 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Факты</h3><ul className="space-y-2">{details.dossier.facts.map(fact=><li key={fact} className="flex gap-2 text-sm leading-relaxed text-slate-300"><span className="mt-2 h-1 w-1 shrink-0 rounded-full" style={{backgroundColor:details.accentColor}}/>{fact}</li>)}</ul></div><button disabled={replacingCard} onClick={()=>selectCard(details)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Check size={16}/>Выбрать своим персонажем</button><button disabled={replacingCard} onClick={()=>void replaceCard()} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-violet-200/25 hover:text-white disabled:opacity-50">{replacingCard?<><RefreshCw size={15} className="animate-spin"/>Подбираем замену...</>:<><RefreshCw size={15}/>Заменить карточку (ИИ)</>}</button>{replacementError&&<p role="alert" className="mt-2 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{replacementError}</p>}</section></div>}
+    {notice&&<div role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-white/10 bg-[#20232d] px-4 py-2 text-sm text-slate-200">{notice}<button onClick={()=>setNotice('')} className="ml-3 text-slate-400">×</button></div>}
+  </div>;
+}

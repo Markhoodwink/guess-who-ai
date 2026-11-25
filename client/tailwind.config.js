@@ -1,0 +1,2 @@
+﻿/** @type {import('tailwindcss').Config} */
+export default { content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'], theme: { extend: { keyframes: { sheet: { from: { transform: 'translateY(100%)', opacity: '0.7' }, to: { transform: 'translateY(0)', opacity: '1' } }, cardin: { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'translateY(0)' } } }, animation: { sheet: 'sheet .24s ease-out', cardin: 'cardin .35s ease-out both' } } }, plugins: [] };
