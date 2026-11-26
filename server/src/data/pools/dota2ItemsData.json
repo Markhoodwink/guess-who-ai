@@ -1,0 +1,2747 @@
+[
+  {
+    "id": "dota-item-desolator",
+    "name": "Desolator",
+    "tagline": "Атака · 3500 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/desolator.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Desolator — составной предмет категории «атака», пассивный, стоимостью 3500 золота.",
+      "facts": [
+        "Стоимость в лавке: 3500 золота",
+        "Собирается из: Mithril Hammer, Mithril Hammer, Orb of Blight",
+        "Урон: 55"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-blight-stone",
+    "name": "Orb of Blight",
+    "tagline": "Атака · 300 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/blight_stone.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Orb of Blight — базовый предмет категории «атака», пассивный, стоимостью 300 золота.",
+      "facts": [
+        "Стоимость в лавке: 300 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: атака"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-orb-of-corrosion",
+    "name": "Orb of Corrosion",
+    "tagline": "Атака · 880 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/orb_of_corrosion.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Orb of Corrosion — составной предмет категории «атака», пассивный, стоимостью 880 золота.",
+      "facts": [
+        "Стоимость в лавке: 880 золота",
+        "Собирается из: Orb of Frost, Orb of Blight, Slippers of Agility, Slippers of Agility",
+        "Ловкость: 7"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-quelling-blade",
+    "name": "Quelling Blade",
+    "tagline": "Атака · 100 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/quelling_blade.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Quelling Blade — базовый предмет категории «атака», с активным применением, стоимостью 100 золота.",
+      "facts": [
+        "Стоимость в лавке: 100 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 4 сек."
+      ]
+    }
+  },
+  {
+    "id": "dota-item-stout-shield",
+    "name": "Stout Shield",
+    "tagline": "Атака · 100 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/stout_shield.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Stout Shield — базовый предмет категории «атака», пассивный, стоимостью 100 золота.",
+      "facts": [
+        "Стоимость в лавке: 100 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: атака"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-gauntlets",
+    "name": "Gauntlets of Strength",
+    "tagline": "Атака · 140 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/gauntlets.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Gauntlets of Strength — базовый предмет категории «атака», пассивный, стоимостью 140 золота.",
+      "facts": [
+        "Стоимость в лавке: 140 золота",
+        "Покупается целиком без рецепта",
+        "Сила: 3"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-slippers",
+    "name": "Slippers of Agility",
+    "tagline": "Атака · 140 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/slippers.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Slippers of Agility — базовый предмет категории «атака», пассивный, стоимостью 140 золота.",
+      "facts": [
+        "Стоимость в лавке: 140 золота",
+        "Покупается целиком без рецепта",
+        "Ловкость: 3"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-circlet",
+    "name": "Circlet",
+    "tagline": "Атака · 155 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/circlet.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Circlet — базовый предмет категории «атака», пассивный, стоимостью 155 золота.",
+      "facts": [
+        "Стоимость в лавке: 155 золота",
+        "Покупается целиком без рецепта",
+        "Все атрибуты: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-ring-of-regen",
+    "name": "Ring of Regen",
+    "tagline": "Атака · 175 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ring_of_regen.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ring of Regen — базовый предмет категории «атака», пассивный, стоимостью 175 золота.",
+      "facts": [
+        "Стоимость в лавке: 175 золота",
+        "Покупается целиком без рецепта",
+        "Восстановление здоровья: 1.25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-fluffy-hat",
+    "name": "Fluffy Hat",
+    "tagline": "Атака · 250 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/fluffy_hat.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Fluffy Hat — базовый предмет категории «атака», пассивный, стоимостью 250 золота.",
+      "facts": [
+        "Стоимость в лавке: 250 золота",
+        "Покупается целиком без рецепта",
+        "Здоровье: 125"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-orb-of-frost",
+    "name": "Orb of Frost",
+    "tagline": "Атака · 300 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/orb_of_frost.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Orb of Frost — базовый предмет категории «атака», пассивный, стоимостью 300 золота.",
+      "facts": [
+        "Стоимость в лавке: 300 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: атака"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-orb-of-venom",
+    "name": "Orb of Venom",
+    "tagline": "Атака · 350 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/orb_of_venom.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Orb of Venom — базовый предмет категории «атака», с активным применением, стоимостью 350 золота.",
+      "facts": [
+        "Стоимость в лавке: 350 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 9 сек."
+      ]
+    }
+  },
+  {
+    "id": "dota-item-blades-of-attack",
+    "name": "Blades of Attack",
+    "tagline": "Атака · 450 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/blades_of_attack.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Blades of Attack — базовый предмет категории «атака», пассивный, стоимостью 450 золота.",
+      "facts": [
+        "Стоимость в лавке: 450 золота",
+        "Покупается целиком без рецепта",
+        "Урон: 9"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-belt-of-strength",
+    "name": "Belt of Strength",
+    "tagline": "Атака · 450 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/belt_of_strength.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Belt of Strength — базовый предмет категории «атака», пассивный, стоимостью 450 золота.",
+      "facts": [
+        "Стоимость в лавке: 450 золота",
+        "Покупается целиком без рецепта",
+        "Сила: 6"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-crown",
+    "name": "Crown",
+    "tagline": "Атака · 450 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/crown.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Crown — базовый предмет категории «атака», пассивный, стоимостью 450 золота.",
+      "facts": [
+        "Стоимость в лавке: 450 золота",
+        "Покупается целиком без рецепта",
+        "Все атрибуты: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-gloves",
+    "name": "Gloves of Haste",
+    "tagline": "Атака · 450 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/gloves.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Gloves of Haste — базовый предмет категории «атака», пассивный, стоимостью 450 золота.",
+      "facts": [
+        "Стоимость в лавке: 450 золота",
+        "Покупается целиком без рецепта",
+        "Скорость атаки: 20"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-ring-of-health",
+    "name": "Ring of Health",
+    "tagline": "Атака · 700 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ring_of_health.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ring of Health — базовый предмет категории «атака», пассивный, стоимостью 700 золота.",
+      "facts": [
+        "Стоимость в лавке: 700 золота",
+        "Покупается целиком без рецепта",
+        "Восстановление здоровья: 4.5"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-javelin",
+    "name": "Javelin",
+    "tagline": "Атака · 900 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/javelin.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Javelin — базовый предмет категории «атака», пассивный, стоимостью 900 золота.",
+      "facts": [
+        "Стоимость в лавке: 900 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: атака"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-quarterstaff",
+    "name": "Quarterstaff",
+    "tagline": "Атака · 900 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/quarterstaff.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Quarterstaff — базовый предмет категории «атака», пассивный, стоимостью 900 золота.",
+      "facts": [
+        "Стоимость в лавке: 900 золота",
+        "Покупается целиком без рецепта",
+        "Урон: 10"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-lifesteal",
+    "name": "Morbid Mask",
+    "tagline": "Атака · 900 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/lifesteal.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Morbid Mask — базовый предмет категории «атака», пассивный, стоимостью 900 золота.",
+      "facts": [
+        "Стоимость в лавке: 900 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: атака"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-gem",
+    "name": "Gem of True Sight",
+    "tagline": "Атака · 900 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/gem.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Gem of True Sight — базовый предмет категории «атака», с активным применением, стоимостью 900 золота.",
+      "facts": [
+        "Стоимость в лавке: 900 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 12 сек."
+      ]
+    }
+  },
+  {
+    "id": "dota-item-shadow-amulet",
+    "name": "Shadow Amulet",
+    "tagline": "Атака · 900 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/shadow_amulet.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Shadow Amulet — базовый предмет категории «атака», с активным применением, стоимостью 900 золота.",
+      "facts": [
+        "Стоимость в лавке: 900 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 18 сек."
+      ]
+    }
+  },
+  {
+    "id": "dota-item-chasm-stone",
+    "name": "Chasm Stone",
+    "tagline": "Атака · 900 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/chasm_stone.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Chasm Stone — базовый предмет категории «атака», пассивный, стоимостью 900 золота.",
+      "facts": [
+        "Стоимость в лавке: 900 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: атака"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-broadsword",
+    "name": "Broadsword",
+    "tagline": "Атака · 1000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/broadsword.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Broadsword — базовый предмет категории «атака», пассивный, стоимостью 1000 золота.",
+      "facts": [
+        "Стоимость в лавке: 1000 золота",
+        "Покупается целиком без рецепта",
+        "Урон: 15"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-diadem",
+    "name": "Diadem",
+    "tagline": "Атака · 1000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/diadem.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Diadem — базовый предмет категории «атака», пассивный, стоимостью 1000 золота.",
+      "facts": [
+        "Стоимость в лавке: 1000 золота",
+        "Покупается целиком без рецепта",
+        "Все атрибуты: 6"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-ogre-axe",
+    "name": "Ogre Axe",
+    "tagline": "Атака · 1000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Атака",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ogre_axe.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ogre Axe — базовый предмет категории «атака», пассивный, стоимостью 1000 золота.",
+      "facts": [
+        "Стоимость в лавке: 1000 золота",
+        "Покупается целиком без рецепта",
+        "Сила: 10"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-ring-of-protection",
+    "name": "Ring of Protection",
+    "tagline": "Защита · 175 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ring_of_protection.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ring of Protection — базовый предмет категории «защита», пассивный, стоимостью 175 золота.",
+      "facts": [
+        "Стоимость в лавке: 175 золота",
+        "Покупается целиком без рецепта",
+        "Броня: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-buckler",
+    "name": "Buckler",
+    "tagline": "Защита · 425 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/buckler.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Buckler — составной предмет категории «защита», пассивный, стоимостью 425 золота.",
+      "facts": [
+        "Стоимость в лавке: 425 золота",
+        "Собирается из: Ring of Protection",
+        "Категория предмета: защита"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-shawl",
+    "name": "Shawl",
+    "tagline": "Защита · 450 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/shawl.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Shawl — базовый предмет категории «защита», пассивный, стоимостью 450 золота.",
+      "facts": [
+        "Стоимость в лавке: 450 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: защита"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-chainmail",
+    "name": "Chainmail",
+    "tagline": "Защита · 500 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/chainmail.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Chainmail — базовый предмет категории «защита», пассивный, стоимостью 500 золота.",
+      "facts": [
+        "Стоимость в лавке: 500 золота",
+        "Покупается целиком без рецепта",
+        "Броня: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-wraith-band",
+    "name": "Wraith Band",
+    "tagline": "Защита · 505 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/wraith_band.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Wraith Band — составной предмет категории «защита», пассивный, стоимостью 505 золота.",
+      "facts": [
+        "Стоимость в лавке: 505 золота",
+        "Собирается из: Circlet, Slippers of Agility",
+        "Ловкость: 5",
+        "Сила: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-soul-ring",
+    "name": "Soul Ring",
+    "tagline": "Защита · 805 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/soul_ring.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Soul Ring — составной предмет категории «защита», с активным применением, стоимостью 805 золота.",
+      "facts": [
+        "Стоимость в лавке: 805 золота",
+        "Собирается из: Ring of Protection, Gauntlets of Strength, Gauntlets of Strength",
+        "Перезарядка: 30 сек.",
+        "Сила: 6"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-cloak",
+    "name": "Cloak",
+    "tagline": "Защита · 900 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/cloak.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Cloak — базовый предмет категории «защита», пассивный, стоимостью 900 золота.",
+      "facts": [
+        "Стоимость в лавке: 900 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: защита"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-splintmail",
+    "name": "Splintmail",
+    "tagline": "Защита · 950 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/splintmail.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Splintmail — базовый предмет категории «защита», пассивный, стоимостью 950 золота.",
+      "facts": [
+        "Стоимость в лавке: 950 золота",
+        "Покупается целиком без рецепта",
+        "Броня: 7"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-helm-of-iron-will",
+    "name": "Helm of Iron Will",
+    "tagline": "Защита · 975 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/helm_of_iron_will.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Helm of Iron Will — базовый предмет категории «защита», пассивный, стоимостью 975 золота.",
+      "facts": [
+        "Стоимость в лавке: 975 золота",
+        "Покупается целиком без рецепта",
+        "Броня: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-pavise",
+    "name": "Pavise",
+    "tagline": "Защита · 1250 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/pavise.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Pavise — составной предмет категории «защита», с активным применением, стоимостью 1250 золота.",
+      "facts": [
+        "Стоимость в лавке: 1250 золота",
+        "Собирается из: Wizard Hat, Fluffy Hat, Ring of Protection",
+        "Перезарядка: 16 сек.",
+        "Расход маны: 60"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-talisman-of-evasion",
+    "name": "Talisman of Evasion",
+    "tagline": "Защита · 1300 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/talisman_of_evasion.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Talisman of Evasion — базовый предмет категории «защита», пассивный, стоимостью 1300 золота.",
+      "facts": [
+        "Стоимость в лавке: 1300 золота",
+        "Покупается целиком без рецепта",
+        "Уклонение: 15"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-platemail",
+    "name": "Platemail",
+    "tagline": "Защита · 1400 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/platemail.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Platemail — базовый предмет категории «защита», пассивный, стоимостью 1400 золота.",
+      "facts": [
+        "Стоимость в лавке: 1400 золота",
+        "Покупается целиком без рецепта",
+        "Броня: 10"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-vanguard",
+    "name": "Vanguard",
+    "tagline": "Защита · 1700 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/vanguard.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Vanguard — составной предмет категории «защита», пассивный, стоимостью 1700 золота.",
+      "facts": [
+        "Стоимость в лавке: 1700 золота",
+        "Собирается из: Vitality Booster, Ring of Health",
+        "Здоровье: 250",
+        "Восстановление здоровья: 4.5"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-sange",
+    "name": "Sange",
+    "tagline": "Защита · 2000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/sange.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Sange — составной предмет категории «защита», пассивный, стоимостью 2000 золота.",
+      "facts": [
+        "Стоимость в лавке: 2000 золота",
+        "Собирается из: Ogre Axe, Belt of Strength",
+        "Сила: 16"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-blade-mail",
+    "name": "Blade Mail",
+    "tagline": "Защита · 2350 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/blade_mail.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Blade Mail — составной предмет категории «защита», с активным применением, стоимостью 2350 золота.",
+      "facts": [
+        "Стоимость в лавке: 2350 золота",
+        "Собирается из: Broadsword, Splintmail",
+        "Перезарядка: 25 сек.",
+        "Расход маны: 25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-heavens-halberd",
+    "name": "Heaven's Halberd",
+    "tagline": "Защита · 2400 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/heavens_halberd.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Heaven's Halberd — составной предмет категории «защита», с активным применением, стоимостью 2400 золота.",
+      "facts": [
+        "Стоимость в лавке: 2400 золота",
+        "Собирается из: Ogre Axe, Helm of Iron Will",
+        "Перезарядка: 15 сек.",
+        "Расход маны: 50"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-armlet",
+    "name": "Armlet of Mordiggian",
+    "tagline": "Защита · 2500 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/armlet.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Armlet of Mordiggian — составной предмет категории «защита», пассивный, стоимостью 2500 золота.",
+      "facts": [
+        "Стоимость в лавке: 2500 золота",
+        "Собирается из: Helm of Iron Will, Gloves of Haste, Blades of Attack",
+        "Урон: 15",
+        "Скорость атаки: 25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-helm-of-the-dominator",
+    "name": "Helm of the Dominator",
+    "tagline": "Защита · 2550 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/helm_of_the_dominator.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Helm of the Dominator — составной предмет категории «защита», с активным применением, стоимостью 2550 золота.",
+      "facts": [
+        "Стоимость в лавке: 2550 золота",
+        "Собирается из: Helm of Iron Will, Crown",
+        "Перезарядка: 45 сек.",
+        "Расход маны: 50"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-aeon-disk",
+    "name": "Aeon Disk",
+    "tagline": "Защита · 3000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Активный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/aeon_disk.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Aeon Disk — составной предмет категории «защита», с активным применением, стоимостью 3000 золота.",
+      "facts": [
+        "Стоимость в лавке: 3000 золота",
+        "Собирается из: Vitality Booster, Energy Booster",
+        "Перезарядка: 105 сек.",
+        "Здоровье: 250"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-crimson-guard",
+    "name": "Crimson Guard",
+    "tagline": "Защита · 3725 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Активный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/crimson_guard.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Crimson Guard — составной предмет категории «защита», с активным применением, стоимостью 3725 золота.",
+      "facts": [
+        "Стоимость в лавке: 3725 золота",
+        "Собирается из: Vanguard, Buckler, Helm of Iron Will",
+        "Перезарядка: 40 сек.",
+        "Расход маны: 75"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-sange-and-yasha",
+    "name": "Sange and Yasha",
+    "tagline": "Защита · 4000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Пассивный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/sange_and_yasha.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Sange and Yasha — составной предмет категории «защита», пассивный, стоимостью 4000 золота.",
+      "facts": [
+        "Стоимость в лавке: 4000 золота",
+        "Собирается из: Sange, Yasha",
+        "Сила: 16",
+        "Ловкость: 16"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-nullifier",
+    "name": "Nullifier",
+    "tagline": "Защита · 4350 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Защита",
+      "Активный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/nullifier.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Nullifier — составной предмет категории «защита», с активным применением, стоимостью 4350 золота.",
+      "facts": [
+        "Стоимость в лавке: 4350 золота",
+        "Собирается из: Sacred Relic, Splintmail",
+        "Перезарядка: 10 сек.",
+        "Урон: 75"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-royale-with-cheese",
+    "name": "Block of Cheese",
+    "tagline": "Магия · 2 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/royale_with_cheese.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Block of Cheese — базовый предмет категории «магия», с активным применением, стоимостью 2 золота.",
+      "facts": [
+        "Стоимость в лавке: 2 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 40 сек."
+      ]
+    }
+  },
+  {
+    "id": "dota-item-mantle",
+    "name": "Mantle of Intelligence",
+    "tagline": "Магия · 140 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/mantle.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Mantle of Intelligence — базовый предмет категории «магия», пассивный, стоимостью 140 золота.",
+      "facts": [
+        "Стоимость в лавке: 140 золота",
+        "Покупается целиком без рецепта",
+        "Интеллект: 3"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-magic-stick",
+    "name": "Magic Stick",
+    "tagline": "Магия · 200 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/magic_stick.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Magic Stick — базовый предмет категории «магия», с активным применением, стоимостью 200 золота.",
+      "facts": [
+        "Стоимость в лавке: 200 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 17 сек."
+      ]
+    }
+  },
+  {
+    "id": "dota-item-wizard-hat",
+    "name": "Wizard Hat",
+    "tagline": "Магия · 250 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/wizard_hat.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Wizard Hat — базовый предмет категории «магия», пассивный, стоимостью 250 золота.",
+      "facts": [
+        "Стоимость в лавке: 250 золота",
+        "Покупается целиком без рецепта",
+        "Мана: 125"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-robe",
+    "name": "Robe of the Magi",
+    "tagline": "Магия · 450 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/robe.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Robe of the Magi — базовый предмет категории «магия», пассивный, стоимостью 450 золота.",
+      "facts": [
+        "Стоимость в лавке: 450 золота",
+        "Покупается целиком без рецепта",
+        "Интеллект: 6"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-magic-wand",
+    "name": "Magic Wand",
+    "tagline": "Магия · 460 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/magic_wand.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Magic Wand — составной предмет категории «магия», с активным применением, стоимостью 460 золота.",
+      "facts": [
+        "Стоимость в лавке: 460 золота",
+        "Собирается из: Magic Stick, Iron Branch, Iron Branch",
+        "Перезарядка: 15 сек.",
+        "Все атрибуты: 3"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-bracer",
+    "name": "Bracer",
+    "tagline": "Магия · 505 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/bracer.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Bracer — составной предмет категории «магия», пассивный, стоимостью 505 золота.",
+      "facts": [
+        "Стоимость в лавке: 505 золота",
+        "Собирается из: Circlet, Gauntlets of Strength",
+        "Сила: 5",
+        "Ловкость: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-voodoo-mask",
+    "name": "Voodoo Mask",
+    "tagline": "Магия · 650 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/voodoo_mask.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Voodoo Mask — базовый предмет категории «магия», пассивный, стоимостью 650 золота.",
+      "facts": [
+        "Стоимость в лавке: 650 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: магия"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-bottle",
+    "name": "Bottle",
+    "tagline": "Магия · 675 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/bottle.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Bottle — базовый предмет категории «магия», с активным применением, стоимостью 675 золота.",
+      "facts": [
+        "Стоимость в лавке: 675 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: магия"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-energy-booster",
+    "name": "Energy Booster",
+    "tagline": "Магия · 800 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/energy_booster.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Energy Booster — базовый предмет категории «магия», пассивный, стоимостью 800 золота.",
+      "facts": [
+        "Стоимость в лавке: 800 золота",
+        "Покупается целиком без рецепта",
+        "Мана: 250"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-staff-of-wizardry",
+    "name": "Staff of Wizardry",
+    "tagline": "Магия · 1000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/staff_of_wizardry.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Staff of Wizardry — базовый предмет категории «магия», пассивный, стоимостью 1000 золота.",
+      "facts": [
+        "Стоимость в лавке: 1000 золота",
+        "Покупается целиком без рецепта",
+        "Интеллект: 10"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-point-booster",
+    "name": "Point Booster",
+    "tagline": "Магия · 1200 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/point_booster.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Point Booster — базовый предмет категории «магия», пассивный, стоимостью 1200 золота.",
+      "facts": [
+        "Стоимость в лавке: 1200 золота",
+        "Покупается целиком без рецепта",
+        "Мана: 175",
+        "Здоровье: 175"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-ghost",
+    "name": "Ghost Scepter",
+    "tagline": "Магия · 1500 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ghost.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ghost Scepter — базовый предмет категории «магия», с активным применением, стоимостью 1500 золота.",
+      "facts": [
+        "Стоимость в лавке: 1500 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 22 сек.",
+        "Все атрибуты: 5"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-veil-of-discord",
+    "name": "Veil of Discord",
+    "tagline": "Магия · 1700 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/veil_of_discord.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Veil of Discord — составной предмет категории «магия», с активным применением, стоимостью 1700 золота.",
+      "facts": [
+        "Стоимость в лавке: 1700 золота",
+        "Собирается из: Voodoo Mask, Robe of the Magi, Fluffy Hat",
+        "Перезарядка: 16 сек.",
+        "Расход маны: 25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-holy-locket",
+    "name": "Holy Locket",
+    "tagline": "Магия · 2250 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/holy_locket.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Holy Locket — составной предмет категории «магия», с активным применением, стоимостью 2250 золота.",
+      "facts": [
+        "Стоимость в лавке: 2250 золота",
+        "Собирается из: Magic Wand, Crown",
+        "Все атрибуты: 7"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-rod-of-atos",
+    "name": "Rod of Atos",
+    "tagline": "Магия · 2250 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/rod_of_atos.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Rod of Atos — составной предмет категории «магия», с активным применением, стоимостью 2250 золота.",
+      "facts": [
+        "Стоимость в лавке: 2250 золота",
+        "Собирается из: Staff of Wizardry, Vitality Booster",
+        "Перезарядка: 18 сек.",
+        "Расход маны: 100"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-diffusal-blade",
+    "name": "Diffusal Blade",
+    "tagline": "Магия · 2500 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/diffusal_blade.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Diffusal Blade — составной предмет категории «магия», с активным применением, стоимостью 2500 золота.",
+      "facts": [
+        "Стоимость в лавке: 2500 золота",
+        "Собирается из: Blade of Alacrity, Robe of the Magi",
+        "Перезарядка: 15 сек.",
+        "Расход маны: 25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-consecrated-wraps",
+    "name": "Consecrated Wraps",
+    "tagline": "Магия · 2600 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/consecrated_wraps.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Consecrated Wraps — составной предмет категории «магия», пассивный, стоимостью 2600 золота.",
+      "facts": [
+        "Стоимость в лавке: 2600 золота",
+        "Собирается из: Vitality Booster, Shawl, Crown",
+        "Все атрибуты: 5",
+        "Здоровье: 250"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-mystic-staff",
+    "name": "Mystic Staff",
+    "tagline": "Магия · 2800 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/mystic_staff.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Mystic Staff — базовый предмет категории «магия», пассивный, стоимостью 2800 золота.",
+      "facts": [
+        "Стоимость в лавке: 2800 золота",
+        "Покупается целиком без рецепта",
+        "Интеллект: 25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-dagon",
+    "name": "Dagon",
+    "tagline": "Магия · 3000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/dagon.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Dagon — составной предмет категории «магия», с активным применением, стоимостью 3000 золота.",
+      "facts": [
+        "Стоимость в лавке: 3000 золота",
+        "Собирается из: Point Booster, Crown, Wizard Hat",
+        "Перезарядка: 27 сек.",
+        "Расход маны: 120"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-soul-booster",
+    "name": "Soul Booster",
+    "tagline": "Магия · 3000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/soul_booster.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Soul Booster — составной предмет категории «магия», пассивный, стоимостью 3000 золота.",
+      "facts": [
+        "Стоимость в лавке: 3000 золота",
+        "Собирается из: Point Booster, Vitality Booster, Energy Booster",
+        "Здоровье: 425",
+        "Мана: 425"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-eternal-shroud",
+    "name": "Eternal Shroud",
+    "tagline": "Магия · 3900 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/eternal_shroud.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Eternal Shroud — составной предмет категории «магия», пассивный, стоимостью 3900 золота.",
+      "facts": [
+        "Стоимость в лавке: 3900 золота",
+        "Собирается из: Cloak, Ogre Axe, Vitality Booster",
+        "Сила: 10",
+        "Здоровье: 250"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-black-king-bar",
+    "name": "Black King Bar",
+    "tagline": "Магия · 4050 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Активный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/black_king_bar.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Black King Bar — составной предмет категории «магия», с активным применением, стоимостью 4050 золота.",
+      "facts": [
+        "Стоимость в лавке: 4050 золота",
+        "Собирается из: Mithril Hammer, Ogre Axe",
+        "Перезарядка: 95 сек.",
+        "Расход маны: 50"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-ultimate-scepter",
+    "name": "Aghanim's Scepter",
+    "tagline": "Магия · 4200 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Магия",
+      "Пассивный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ultimate_scepter.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Aghanim's Scepter — составной предмет категории «магия», пассивный, стоимостью 4200 золота.",
+      "facts": [
+        "Стоимость в лавке: 4200 золота",
+        "Собирается из: Point Booster, Staff of Wizardry, Ogre Axe, Blade of Alacrity",
+        "Все атрибуты: 10",
+        "Здоровье: 175"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-clarity",
+    "name": "Clarity",
+    "tagline": "Поддержка · 60 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/clarity.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Clarity — базовый предмет категории «поддержка», с активным применением, стоимостью 60 золота.",
+      "facts": [
+        "Стоимость в лавке: 60 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: поддержка"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-dust",
+    "name": "Dust of Appearance",
+    "tagline": "Поддержка · 80 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/dust.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Dust of Appearance — базовый предмет категории «поддержка», с активным применением, стоимостью 80 золота.",
+      "facts": [
+        "Стоимость в лавке: 80 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 30 сек."
+      ]
+    }
+  },
+  {
+    "id": "dota-item-flask",
+    "name": "Healing Salve",
+    "tagline": "Поддержка · 100 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/flask.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Healing Salve — базовый предмет категории «поддержка», с активным применением, стоимостью 100 золота.",
+      "facts": [
+        "Стоимость в лавке: 100 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: поддержка"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-sobi-mask",
+    "name": "Sage's Mask",
+    "tagline": "Поддержка · 175 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/sobi_mask.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Sage's Mask — базовый предмет категории «поддержка», пассивный, стоимостью 175 золота.",
+      "facts": [
+        "Стоимость в лавке: 175 золота",
+        "Покупается целиком без рецепта",
+        "Восстановление маны: 0.7"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-infused-raindrop",
+    "name": "Infused Raindrops",
+    "tagline": "Поддержка · 225 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/infused_raindrop.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Infused Raindrops — базовый предмет категории «поддержка», с активным применением, стоимостью 225 золота.",
+      "facts": [
+        "Стоимость в лавке: 225 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 7 сек."
+      ]
+    }
+  },
+  {
+    "id": "dota-item-ring-of-basilius",
+    "name": "Ring of Basilius",
+    "tagline": "Поддержка · 425 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ring_of_basilius.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ring of Basilius — составной предмет категории «поддержка», пассивный, стоимостью 425 золота.",
+      "facts": [
+        "Стоимость в лавке: 425 золота",
+        "Собирается из: Sage's Mask",
+        "Категория предмета: поддержка"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-headdress",
+    "name": "Headdress",
+    "tagline": "Поддержка · 425 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/headdress.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Headdress — составной предмет категории «поддержка», пассивный, стоимостью 425 золота.",
+      "facts": [
+        "Стоимость в лавке: 425 золота",
+        "Собирается из: Ring of Regen",
+        "Категория предмета: поддержка"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-null-talisman",
+    "name": "Null Talisman",
+    "tagline": "Поддержка · 505 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/null_talisman.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Null Talisman — составной предмет категории «поддержка», пассивный, стоимостью 505 золота.",
+      "facts": [
+        "Стоимость в лавке: 505 золота",
+        "Собирается из: Circlet, Mantle of Intelligence",
+        "Интеллект: 5",
+        "Сила: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-void-stone",
+    "name": "Void Stone",
+    "tagline": "Поддержка · 700 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/void_stone.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Void Stone — базовый предмет категории «поддержка», пассивный, стоимостью 700 золота.",
+      "facts": [
+        "Стоимость в лавке: 700 золота",
+        "Покупается целиком без рецепта",
+        "Восстановление маны: 1.75"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-urn-of-shadows",
+    "name": "Urn of Shadows",
+    "tagline": "Поддержка · 875 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/urn_of_shadows.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Urn of Shadows — составной предмет категории «поддержка», с активным применением, стоимостью 875 золота.",
+      "facts": [
+        "Стоимость в лавке: 875 золота",
+        "Собирается из: Sage's Mask, Ring of Protection, Circlet",
+        "Перезарядка: 10 сек.",
+        "Все атрибуты: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-bloodslinger",
+    "name": "Bloodslinger",
+    "tagline": "Поддержка · 925 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/bloodslinger.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Bloodslinger — составной предмет категории «поддержка», с активным применением, стоимостью 925 золота.",
+      "facts": [
+        "Стоимость в лавке: 925 золота",
+        "Собирается из: Sage's Mask, Mantle of Intelligence, Mantle of Intelligence, Blood Grenade",
+        "Перезарядка: 30 сек.",
+        "Здоровье: 100"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-falcon-blade",
+    "name": "Falcon Blade",
+    "tagline": "Поддержка · 1125 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/falcon_blade.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Falcon Blade — составной предмет категории «поддержка», пассивный, стоимостью 1125 золота.",
+      "facts": [
+        "Стоимость в лавке: 1125 золота",
+        "Собирается из: Blades of Attack, Fluffy Hat, Sage's Mask",
+        "Здоровье: 200",
+        "Восстановление маны: 1.8"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-cornucopia",
+    "name": "Cornucopia",
+    "tagline": "Поддержка · 1200 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/cornucopia.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Cornucopia — базовый предмет категории «поддержка», пассивный, стоимостью 1200 золота.",
+      "facts": [
+        "Стоимость в лавке: 1200 золота",
+        "Покупается целиком без рецепта",
+        "Восстановление здоровья: 5",
+        "Восстановление маны: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-pers",
+    "name": "Perseverance",
+    "tagline": "Поддержка · 1400 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/pers.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Perseverance — составной предмет категории «поддержка», пассивный, стоимостью 1400 золота.",
+      "facts": [
+        "Стоимость в лавке: 1400 золота",
+        "Собирается из: Ring of Health, Void Stone",
+        "Восстановление здоровья: 5.5",
+        "Восстановление маны: 2.25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-oblivion-staff",
+    "name": "Oblivion Staff",
+    "tagline": "Поддержка · 1625 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/oblivion_staff.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Oblivion Staff — составной предмет категории «поддержка», пассивный, стоимостью 1625 золота.",
+      "facts": [
+        "Стоимость в лавке: 1625 золота",
+        "Собирается из: Blitz Knuckles, Robe of the Magi, Sage's Mask",
+        "Интеллект: 10",
+        "Скорость атаки: 35"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-tiara-of-selemene",
+    "name": "Tiara of Selemene",
+    "tagline": "Поддержка · 1700 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/tiara_of_selemene.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Tiara of Selemene — базовый предмет категории «поддержка», пассивный, стоимостью 1700 золота.",
+      "facts": [
+        "Стоимость в лавке: 1700 золота",
+        "Покупается целиком без рецепта",
+        "Восстановление маны: 5"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-mekansm",
+    "name": "Mekansm",
+    "tagline": "Поддержка · 1775 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/mekansm.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Mekansm — составной предмет категории «поддержка», с активным применением, стоимостью 1775 золота.",
+      "facts": [
+        "Стоимость в лавке: 1775 золота",
+        "Собирается из: Headdress, Chainmail",
+        "Перезарядка: 50 сек.",
+        "Расход маны: 100"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-essence-distiller",
+    "name": "Essence Distiller",
+    "tagline": "Поддержка · 1775 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/essence_distiller.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Essence Distiller — составной предмет категории «поддержка», с активным применением, стоимостью 1775 золота.",
+      "facts": [
+        "Стоимость в лавке: 1775 золота",
+        "Собирается из: Urn of Shadows, Chainmail, Wizard Hat",
+        "Перезарядка: 10 сек.",
+        "Все атрибуты: 3"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-kaya",
+    "name": "Kaya",
+    "tagline": "Поддержка · 2000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/kaya.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Kaya — составной предмет категории «поддержка», пассивный, стоимостью 2000 золота.",
+      "facts": [
+        "Стоимость в лавке: 2000 золота",
+        "Собирается из: Staff of Wizardry, Robe of the Magi",
+        "Интеллект: 16"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-aether-lens",
+    "name": "Aether Lens",
+    "tagline": "Поддержка · 2100 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/aether_lens.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Aether Lens — составной предмет категории «поддержка», пассивный, стоимостью 2100 золота.",
+      "facts": [
+        "Стоимость в лавке: 2100 золота",
+        "Собирается из: Energy Booster, Void Stone",
+        "Мана: 300",
+        "Восстановление маны: 2.5"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-glimmer-cape",
+    "name": "Glimmer Cape",
+    "tagline": "Поддержка · 2150 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/glimmer_cape.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Glimmer Cape — составной предмет категории «поддержка», с активным применением, стоимостью 2150 золота.",
+      "facts": [
+        "Стоимость в лавке: 2150 золота",
+        "Собирается из: Shadow Amulet, Shawl",
+        "Перезарядка: 15 сек.",
+        "Расход маны: 125"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-vladmir",
+    "name": "Vladmir's Offering",
+    "tagline": "Поддержка · 2200 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/vladmir.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Vladmir's Offering — составной предмет категории «поддержка», пассивный, стоимостью 2200 золота.",
+      "facts": [
+        "Стоимость в лавке: 2200 золота",
+        "Собирается из: Buckler, Ring of Basilius, Morbid Mask, Blades of Attack",
+        "Категория предмета: поддержка"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-solar-crest",
+    "name": "Solar Crest",
+    "tagline": "Поддержка · 2575 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/solar_crest.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Solar Crest — составной предмет категории «поддержка», с активным применением, стоимостью 2575 золота.",
+      "facts": [
+        "Стоимость в лавке: 2575 золота",
+        "Собирается из: Pavise, Chainmail, Wind Lace",
+        "Перезарядка: 16 сек.",
+        "Расход маны: 100"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-phylactery",
+    "name": "Phylactery",
+    "tagline": "Поддержка · 2600 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/phylactery.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Phylactery — составной предмет категории «поддержка», с активным применением, стоимостью 2600 золота.",
+      "facts": [
+        "Стоимость в лавке: 2600 золота",
+        "Собирается из: Perseverance, Diadem",
+        "Перезарядка: 8 сек.",
+        "Все атрибуты: 6"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-echo-sabre",
+    "name": "Echo Sabre",
+    "tagline": "Поддержка · 2700 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Поддержка",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/echo_sabre.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Echo Sabre — составной предмет категории «поддержка», с активным применением, стоимостью 2700 золота.",
+      "facts": [
+        "Стоимость в лавке: 2700 золота",
+        "Собирается из: Ogre Axe, Broadsword, Void Stone",
+        "Перезарядка: 5 сек.",
+        "Урон: 20"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-smoke-of-deceit",
+    "name": "Smoke of Deceit",
+    "tagline": "Мобильность · 50 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/smoke_of_deceit.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Smoke of Deceit — базовый предмет категории «мобильность», с активным применением, стоимостью 50 золота.",
+      "facts": [
+        "Стоимость в лавке: 50 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 1 сек.",
+        "Скорость передвижения: 25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-wind-lace",
+    "name": "Wind Lace",
+    "tagline": "Мобильность · 225 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/wind_lace.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Wind Lace — базовый предмет категории «мобильность», пассивный, стоимостью 225 золота.",
+      "facts": [
+        "Стоимость в лавке: 225 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: мобильность"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-boots",
+    "name": "Boots of Speed",
+    "tagline": "Мобильность · 500 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Пассивный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/boots.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Boots of Speed — базовый предмет категории «мобильность», пассивный, стоимостью 500 золота.",
+      "facts": [
+        "Стоимость в лавке: 500 золота",
+        "Покупается целиком без рецепта",
+        "Скорость передвижения: 45"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-tranquil-boots",
+    "name": "Tranquil Boots",
+    "tagline": "Мобильность · 900 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/tranquil_boots.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Tranquil Boots — составной предмет категории «мобильность», с активным применением, стоимостью 900 золота.",
+      "facts": [
+        "Стоимость в лавке: 900 золота",
+        "Собирается из: Boots of Speed, Wind Lace, Ring of Regen",
+        "Перезарядка: 13 сек.",
+        "Скорость передвижения: 65"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-power-treads",
+    "name": "Power Treads",
+    "tagline": "Мобильность · 1400 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/power_treads.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Power Treads — составной предмет категории «мобильность», с активным применением, стоимостью 1400 золота.",
+      "facts": [
+        "Стоимость в лавке: 1400 золота",
+        "Собирается из: Boots of Speed, Gloves of Haste, Belt of Strength",
+        "Скорость атаки: 25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-phase-boots",
+    "name": "Phase Boots",
+    "tagline": "Мобильность · 1450 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/phase_boots.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Phase Boots — составной предмет категории «мобильность», с активным применением, стоимостью 1450 золота.",
+      "facts": [
+        "Стоимость в лавке: 1450 золота",
+        "Собирается из: Boots of Speed, Chainmail, Blades of Attack",
+        "Перезарядка: 8 сек.",
+        "Урон: 15"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-arcane-boots",
+    "name": "Arcane Boots",
+    "tagline": "Мобильность · 1500 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/arcane_boots.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Arcane Boots — составной предмет категории «мобильность», с активным применением, стоимостью 1500 золота.",
+      "facts": [
+        "Стоимость в лавке: 1500 золота",
+        "Собирается из: Boots of Speed, Ring of Basilius, Wizard Hat",
+        "Перезарядка: 50 сек.",
+        "Мана: 150"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-ancient-janggo",
+    "name": "Drum of Endurance",
+    "tagline": "Мобильность · 1625 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ancient_janggo.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Drum of Endurance — составной предмет категории «мобильность», с активным применением, стоимостью 1625 золота.",
+      "facts": [
+        "Стоимость в лавке: 1625 золота",
+        "Собирается из: Headdress, Belt of Strength, Wind Lace",
+        "Перезарядка: 45 сек.",
+        "Сила: 8"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-mask-of-madness",
+    "name": "Mask of Madness",
+    "tagline": "Мобильность · 1800 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/mask_of_madness.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Mask of Madness — составной предмет категории «мобильность», с активным применением, стоимостью 1800 золота.",
+      "facts": [
+        "Стоимость в лавке: 1800 золота",
+        "Собирается из: Morbid Mask, Quarterstaff",
+        "Перезарядка: 16 сек.",
+        "Расход маны: 25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-force-staff",
+    "name": "Force Staff",
+    "tagline": "Мобильность · 2200 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/force_staff.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Force Staff — составной предмет категории «мобильность», с активным применением, стоимостью 2200 золота.",
+      "facts": [
+        "Стоимость в лавке: 2200 золота",
+        "Собирается из: Staff of Wizardry, Fluffy Hat",
+        "Перезарядка: 19 сек.",
+        "Расход маны: 150"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-blink",
+    "name": "Blink Dagger",
+    "tagline": "Мобильность · 2250 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/blink.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Blink Dagger — базовый предмет категории «мобильность», с активным применением, стоимостью 2250 золота.",
+      "facts": [
+        "Стоимость в лавке: 2250 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 15 сек."
+      ]
+    }
+  },
+  {
+    "id": "dota-item-travel-boots",
+    "name": "Boots of Travel",
+    "tagline": "Мобильность · 2500 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/travel_boots.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Boots of Travel — составной предмет категории «мобильность», пассивный, стоимостью 2500 золота.",
+      "facts": [
+        "Стоимость в лавке: 2500 золота",
+        "Собирается из: Boots of Speed",
+        "Скорость передвижения: 90"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-cyclone",
+    "name": "Eul's Scepter of Divinity",
+    "tagline": "Мобильность · 2600 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/cyclone.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Eul's Scepter of Divinity — составной предмет категории «мобильность», с активным применением, стоимостью 2600 золота.",
+      "facts": [
+        "Стоимость в лавке: 2600 золота",
+        "Собирается из: Staff of Wizardry, Void Stone, Wind Lace",
+        "Перезарядка: 23 сек.",
+        "Расход маны: 175"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-invis-sword",
+    "name": "Shadow Blade",
+    "tagline": "Мобильность · 3250 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/invis_sword.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Shadow Blade — составной предмет категории «мобильность», с активным применением, стоимостью 3250 золота.",
+      "facts": [
+        "Стоимость в лавке: 3250 золота",
+        "Собирается из: Claymore, Blitz Knuckles, Shadow Amulet",
+        "Перезарядка: 25 сек.",
+        "Расход маны: 75"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-boots-of-bearing",
+    "name": "Boots of Bearing",
+    "tagline": "Мобильность · 4225 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/boots_of_bearing.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Boots of Bearing — составной предмет категории «мобильность», с активным применением, стоимостью 4225 золота.",
+      "facts": [
+        "Стоимость в лавке: 4225 золота",
+        "Собирается из: Tranquil Boots, Drum of Endurance, Ring of Tarrasque",
+        "Перезарядка: 30 сек.",
+        "Сила: 8"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-travel-boots-2",
+    "name": "Boots of Travel 2",
+    "tagline": "Мобильность · 4500 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Пассивный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/travel_boots_2.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Boots of Travel 2 — составной предмет категории «мобильность», пассивный, стоимостью 4500 золота.",
+      "facts": [
+        "Стоимость в лавке: 4500 золота",
+        "Собирается из: Boots of Travel, Boots of Travel Recipe",
+        "Скорость передвижения: 110"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-manta",
+    "name": "Manta Style",
+    "tagline": "Мобильность · 4550 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/manta.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Manta Style — составной предмет категории «мобильность», с активным применением, стоимостью 4550 золота.",
+      "facts": [
+        "Стоимость в лавке: 4550 золота",
+        "Собирается из: Yasha, Diadem",
+        "Перезарядка: 34 сек.",
+        "Расход маны: 125"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-berserkers-sabatons",
+    "name": "Sabatons of Mordiggian",
+    "tagline": "Мобильность · 5950 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Пассивный",
+      "5000+ золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/berserkers_sabatons.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Sabatons of Mordiggian — составной предмет категории «мобильность», пассивный, стоимостью 5950 золота.",
+      "facts": [
+        "Стоимость в лавке: 5950 золота",
+        "Собирается из: Phase Boots, Armlet of Mordiggian",
+        "Урон: 40",
+        "Скорость атаки: 30"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-disperser",
+    "name": "Disperser",
+    "tagline": "Мобильность · 6100 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "5000+ золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/disperser.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Disperser — составной предмет категории «мобильность», с активным применением, стоимостью 6100 золота.",
+      "facts": [
+        "Стоимость в лавке: 6100 золота",
+        "Собирается из: Diffusal Blade, Eaglesong",
+        "Перезарядка: 15 сек.",
+        "Расход маны: 75"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-overwhelming-blink",
+    "name": "Overwhelming Blink",
+    "tagline": "Мобильность · 6800 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "5000+ золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/overwhelming_blink.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Overwhelming Blink — составной предмет категории «мобильность», с активным применением, стоимостью 6800 золота.",
+      "facts": [
+        "Стоимость в лавке: 6800 золота",
+        "Собирается из: Blink Dagger, Reaver",
+        "Перезарядка: 15 сек.",
+        "Сила: 25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-swift-blink",
+    "name": "Swift Blink",
+    "tagline": "Мобильность · 6800 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Мобильность",
+      "Активный",
+      "5000+ золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/swift_blink.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Swift Blink — составной предмет категории «мобильность», с активным применением, стоимостью 6800 золота.",
+      "facts": [
+        "Стоимость в лавке: 6800 золота",
+        "Собирается из: Blink Dagger, Eaglesong",
+        "Перезарядка: 15 сек.",
+        "Ловкость: 25"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-tango-single",
+    "name": "Tango (Shared)",
+    "tagline": "Расходник · 30 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Расходник",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/tango_single.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Tango (Shared) — базовый предмет категории «расходник», с активным применением, стоимостью 30 золота.",
+      "facts": [
+        "Стоимость в лавке: 30 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: расходник"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-blood-grenade",
+    "name": "Blood Grenade",
+    "tagline": "Расходник · 50 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Расходник",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/blood_grenade.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Blood Grenade — базовый предмет категории «расходник», с активным применением, стоимостью 50 золота.",
+      "facts": [
+        "Стоимость в лавке: 50 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 10 сек.",
+        "Здоровье: 50"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-branches",
+    "name": "Iron Branch",
+    "tagline": "Расходник · 55 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Расходник",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/branches.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Iron Branch — базовый предмет категории «расходник», с активным применением, стоимостью 55 золота.",
+      "facts": [
+        "Стоимость в лавке: 55 золота",
+        "Покупается целиком без рецепта",
+        "Все атрибуты: 1"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-faerie-fire",
+    "name": "Faerie Fire",
+    "tagline": "Расходник · 65 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Расходник",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/faerie_fire.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Faerie Fire — базовый предмет категории «расходник», с активным применением, стоимостью 65 золота.",
+      "facts": [
+        "Стоимость в лавке: 65 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 5 сек.",
+        "Урон: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-enchanted-mango",
+    "name": "Enchanted Mango",
+    "tagline": "Расходник · 65 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Расходник",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/enchanted_mango.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Enchanted Mango — базовый предмет категории «расходник», с активным применением, стоимостью 65 золота.",
+      "facts": [
+        "Стоимость в лавке: 65 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: расходник"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-tome-of-knowledge",
+    "name": "Tome of Knowledge",
+    "tagline": "Расходник · 75 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Расходник",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/tome_of_knowledge.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Tome of Knowledge — базовый предмет категории «расходник», с активным применением, стоимостью 75 золота.",
+      "facts": [
+        "Стоимость в лавке: 75 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: расходник"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-tango",
+    "name": "Tango",
+    "tagline": "Расходник · 90 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Расходник",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/tango.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Tango — базовый предмет категории «расходник», с активным применением, стоимостью 90 золота.",
+      "facts": [
+        "Стоимость в лавке: 90 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: расходник"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-tpscroll",
+    "name": "Town Portal Scroll",
+    "tagline": "Расходник · 100 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Расходник",
+      "Активный",
+      "До 1000 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/tpscroll.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Town Portal Scroll — базовый предмет категории «расходник», с активным применением, стоимостью 100 золота.",
+      "facts": [
+        "Стоимость в лавке: 100 золота",
+        "Покупается целиком без рецепта",
+        "Перезарядка: 80 сек.",
+        "Расход маны: 75"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-aghanims-shard-roshan",
+    "name": "Aghanim's Shard - Consumable",
+    "tagline": "Расходник · 1400 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Расходник",
+      "Пассивный",
+      "1000–2999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/aghanims_shard_roshan.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Aghanim's Shard - Consumable — базовый предмет категории «расходник», пассивный, стоимостью 1400 золота.",
+      "facts": [
+        "Стоимость в лавке: 1400 золота",
+        "Покупается целиком без рецепта",
+        "Категория предмета: расходник"
+      ]
+    }
+  },
+  {
+    "id": "dota-item-moon-shard",
+    "name": "Moon Shard",
+    "tagline": "Расходник · 4000 золота",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Расходник",
+      "Активный",
+      "3000–4999 золота"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/moon_shard.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Moon Shard — составной предмет категории «расходник», с активным применением, стоимостью 4000 золота.",
+      "facts": [
+        "Стоимость в лавке: 4000 золота",
+        "Собирается из: Hyperstone, Hyperstone",
+        "Скорость атаки: 140"
+      ]
+    }
+  }
+]

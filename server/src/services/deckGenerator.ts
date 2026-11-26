@@ -1,6 +1,7 @@
 import type { CharacterCard, Deck } from '../types.js';
 
-type Provider = 'gemini' | 'openrouter' | 'groq';
+type Provider = 'custom' | 'gemini' | 'openrouter' | 'groq';
+type TokenUsage = { total_tokens?: number; prompt_tokens?: number; completion_tokens?: number };
 type Candidate = {
   provider: Provider;
   model: string;
@@ -17,14 +18,38 @@ type Candidate = {
 const cooldownUntil = new Map<string, number>();
 const factionPalette = ['#60A5FA', '#F59E0B', '#F87171', '#34D399', '#A78BFA', '#2DD4BF', '#FB923C', '#F472B8'];
 const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+const canonScopeRule = 'Строго запрещены кроссоверы, камео и гостевые персонажи из других игр, фильмов или вселенных — только оригинальные каноничные персонажи указанной темы.';
+const distinctNamesRule = 'Не повторяй одного персонажа под коротким и полным именами (например, «Зурин» и «Иван Зурин»), в клонированных или альтернативных вариантах в скобках («Джессика» и «Джессика (инопланетная)») или под тавтологичными именами («Константин Костя»).';
 const slug = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 48) || 'personazh';
 const normalize = (value: string) => value.normalize('NFKC').trim().toLocaleLowerCase('ru').replace(/ё/gu, 'е').replace(/\s+/gu, ' ');
+
+function canonicalCharacterName(value: string): string {
+  return normalize(value.replace(/\s*\([^()]*\)\s*$/u, '').replace(/\s+/gu, ' '));
+}
+
+function characterNameTokens(value: string): string[] {
+  return canonicalCharacterName(value).split(/[\s-]+/u).filter(Boolean);
+}
+
+export function isDuplicateCharacterName(candidateName: string, acceptedNames: string[]): boolean {
+  const candidate = canonicalCharacterName(candidateName);
+  if (!candidate) return false;
+  const candidateTokens = characterNameTokens(candidateName);
+  return acceptedNames.some(acceptedName => {
+    const accepted = canonicalCharacterName(acceptedName);
+    if (!accepted) return false;
+    if (candidate === accepted) return true;
+    const acceptedTokens = characterNameTokens(acceptedName);
+    return candidateTokens.length === 1 && candidateTokens[0].length >= 4 && acceptedTokens.length > 1 && acceptedTokens.includes(candidateTokens[0])
+      || acceptedTokens.length === 1 && acceptedTokens[0].length >= 4 && candidateTokens.length > 1 && candidateTokens.includes(acceptedTokens[0]);
+  });
+}
 
 class DeckQualityError extends Error {}
 
 const systemPrompt = `Создай колоду для игры «Угадай кто?» по заданной теме. Ответ — только JSON: {"theme":string,"cards":[{"name":string,"tagline":string,"tags":string[],"dossier":{"summary":string,"facts":string[]}}]. Не включай id и accentColor.
 Выбери 16 самых известных, знаковых канонических персонажей. Спланируй весь список заранее: имена строго уникальны, не добавляй статистов/выдумки и не выдавай псевдоним или альтер-эго за отдельного персонажа. Последние персонажи должны быть так же известны, как первые.
-Используй реальные имена, привычные русским фанатам: точную локализацию или стандартную транслитерацию («Рубик», «Пудж», «Бёрдперсон», «Мистер Мисикс», если относятся к теме), без нелепого буквального перевода и английского оригинала в скобках.
+Используй реальные имена, привычные русским фанатам: точную локализацию или стандартную транслитерацию, без нелепого буквального перевода и английского оригинала в скобках.
 Пиши по-русски. У каждой карточки ровно 3 коротких повторяемых тега по категориям [группа/фракция/роль, пол, архетип/статус]. Первый тег должен разделить героев на 3–5 общих групп, а не повторять «Герой». tagline из 2–4 слов даёт индивидуальную подсказку и не повторяет имя. summary — 1–2 предложения; facts — 3–4 коротких проверяемых факта. Не используй общие фразы и домыслы.`;
 
 function commaList(value: string | undefined, fallback: string[]): string[] {
@@ -34,6 +59,17 @@ function commaList(value: string | undefined, fallback: string[]): string[] {
 
 function getCandidates(): Candidate[] {
   const candidates: Candidate[] = [];
+  const customBaseUrl = process.env.CUSTOM_AI_BASE_URL?.trim().replace(/\/+$/u, '');
+  const customApiKey = process.env.CUSTOM_AI_API_KEY?.trim();
+  if (customBaseUrl && customApiKey) {
+    const endpoint = /\/chat\/completions$/iu.test(customBaseUrl) ? customBaseUrl : `${customBaseUrl}/chat/completions`;
+    const configuredReasoning = process.env.CUSTOM_AI_REASONING_EFFORT === undefined ? 'none' : process.env.CUSTOM_AI_REASONING_EFFORT.trim().toLowerCase();
+    const reasoningEffort = configuredReasoning && configuredReasoning !== 'off' ? configuredReasoning : undefined;
+    for (const model of commaList(process.env.CUSTOM_AI_MODELS, ['deepseek-v4.1-flash-1017', 'gpt-6-luna'])) {
+      candidates.push({ provider: 'custom', model, apiKey: customApiKey, endpoint, tokenField: 'max_tokens', tokenLimit: 6500, temperature: 0.3, ...(reasoningEffort ? { reasoningEffort } : {}) });
+    }
+  }
+
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   if (geminiKey) {
     const models = commaList(process.env.GEMINI_MODELS, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen']);
@@ -81,7 +117,7 @@ export function applyDeckColors(cards: CharacterCard[]): CharacterCard[] {
   return cards.map(card => ({ ...card, accentColor: colors.get(normalize(card.tags[colorIndex] || '')) || factionPalette[0] }));
 }
 
-function parseDeck(content: string, theme: string): Deck {
+function parseDeck(content: string, theme: string, targetCount: 16 | 24): Deck {
   const cleaned = content.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```(?:json)?\s*/gi, '').replace(/```/g, '').trim();
   const start = cleaned.indexOf('{');
   const end = cleaned.lastIndexOf('}');
@@ -91,21 +127,28 @@ function parseDeck(content: string, theme: string): Deck {
   catch { throw new DeckQualityError('Модель вернула некорректный JSON.'); }
   if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as { cards?: unknown }).cards)) throw new DeckQualityError('В ответе нет списка карточек.');
 
-  const seenNames = new Set<string>();
   const unique: Array<{ item: Record<string, unknown>; name: string }> = [];
   for (const [index, raw] of ((parsed as { cards: unknown[] }).cards).entries()) {
     if (!raw || typeof raw !== 'object') throw new DeckQualityError(`Карточка ${index + 1} заполнена неверно.`);
     const item = raw as Record<string, unknown>;
     if (!nonEmpty(item.name) || !nonEmpty(item.tagline)) throw new DeckQualityError(`В карточке ${index + 1} нет имени или якоря.`);
     const name = item.name.replace(/\s+\([A-Za-z][A-Za-z0-9\s.'’\-]*\)\s*$/u, '').trim();
-    const key = normalize(name);
-    if (seenNames.has(key)) continue;
-    seenNames.add(key);
+    const duplicateIndex = unique.findIndex(card => isDuplicateCharacterName(name, [card.name]));
+    if (duplicateIndex >= 0) {
+      const previousName = unique[duplicateIndex].name;
+      const previousTokens = characterNameTokens(previousName);
+      const candidateTokens = characterNameTokens(name);
+      if (previousTokens.length === 1 && previousTokens[0].length >= 4 && candidateTokens.length > 1 && candidateTokens.includes(previousTokens[0])) {
+        unique[duplicateIndex] = { item, name };
+      }
+      continue;
+    }
     unique.push({ item, name });
   }
-  if (unique.length < 12) throw new DeckQualityError('После удаления повторов в колоде осталось меньше 12 персонажей.');
+  const minimumCount = targetCount === 24 ? 18 : 12;
+  if (unique.length < minimumCount) throw new DeckQualityError(`После удаления повторов в колоде осталось меньше ${minimumCount} персонажей.`);
 
-  const normalized = unique.slice(0, 16).map(({ item, name }, index) => {
+  const normalized = unique.slice(0, targetCount).map(({ item, name }, index) => {
     if (!Array.isArray(item.tags)) throw new DeckQualityError(`В карточке «${name}» нет тегов.`);
     const tags = item.tags.filter(nonEmpty).slice(0, 3).map(tag => tag.trim().replace(/\p{L}/u, letter => letter.toLocaleUpperCase('ru')));
     if (!tags.length) throw new DeckQualityError(`В карточке «${name}» отсутствуют теги.`);
@@ -113,7 +156,7 @@ function parseDeck(content: string, theme: string): Deck {
     if (!item.dossier || typeof item.dossier !== 'object') throw new DeckQualityError(`Досье карточки ${index + 1} заполнено неверно.`);
     const dossier = item.dossier as Record<string, unknown>;
     if (!nonEmpty(dossier.summary) || !Array.isArray(dossier.facts)) throw new DeckQualityError(`Досье персонажа «${name}» заполнено неверно.`);
-    const facts = dossier.facts.filter(nonEmpty).slice(0, 4).map(fact => fact.trim());
+    const facts = dossier.facts.filter(nonEmpty).slice(0, 3).map(fact => fact.trim());
     if (facts.length < 2) throw new DeckQualityError(`В досье персонажа «${name}» должно быть не менее двух фактов.`);
     return { name, tagline: (item.tagline as string).trim(), tags, summary: dossier.summary.trim(), facts };
   });
@@ -186,9 +229,7 @@ function parseSingleCard(content: string, theme: string, existingNames: string[]
   const item = parsed as Record<string, unknown>;
   if (!nonEmpty(item.name) || !nonEmpty(item.tagline) || !Array.isArray(item.tags) || !item.dossier || typeof item.dossier !== 'object') throw new DeckQualityError('Карточка заполнена не полностью.');
   const name = item.name.replace(/\s+\([A-Za-z][A-Za-z0-9\s.'’\-]*\)\s*$/u, '').trim();
-  const key = normalize(name);
-  const forbiddenNames = new Set([...existingNames, rejectedName].map(normalize));
-  if (forbiddenNames.has(key)) throw new DeckQualityError('Модель повторила уже существующего персонажа.');
+  if (isDuplicateCharacterName(name, [...existingNames, rejectedName])) throw new DeckQualityError('Модель повторила уже существующего персонажа.');
   const tags = item.tags.filter(nonEmpty).slice(0, 3).map(tag => tag.trim().replace(/\p{L}/u, letter => letter.toLocaleUpperCase('ru')));
   if (!tags.length) throw new DeckQualityError('У новой карточки отсутствуют теги.');
   while (tags.length < 3) tags.push('Персонаж');
@@ -223,11 +264,15 @@ function responseInfo(body: string): { message: string; finishReason: unknown } 
   } catch { return { message: body, finishReason: null }; }
 }
 
-async function send(candidate: Candidate, system: string, user: string, schemaName: string, schema: Record<string, unknown>, mode: 'structured' | 'json' | 'plain', timeoutMs: number): Promise<Response> {
+async function send(candidate: Candidate, system: string, user: string, schemaName: string, schema: Record<string, unknown>, mode: 'structured' | 'json' | 'plain' | 'custom-json' | 'custom-json-no-reasoning', timeoutMs: number): Promise<Response> {
   const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
   const base: Record<string, unknown> = { model: candidate.model, messages, [candidate.tokenField]: candidate.tokenLimit };
   const body = mode === 'structured'
     ? { ...base, ...(candidate.temperature === undefined ? {} : { temperature: candidate.temperature }), ...(candidate.reasoningEffort ? { reasoning_effort: candidate.reasoningEffort } : {}), response_format: schemaFormat(schemaName, schema) }
+    : mode === 'custom-json'
+      ? { ...base, ...(candidate.temperature === undefined ? {} : { temperature: candidate.temperature }), ...(candidate.reasoningEffort ? { reasoning_effort: candidate.reasoningEffort } : {}), response_format: { type: 'json_object' } }
+      : mode === 'custom-json-no-reasoning'
+        ? { ...base, ...(candidate.temperature === undefined ? {} : { temperature: candidate.temperature }), response_format: { type: 'json_object' } }
     : mode === 'json'
       ? { ...base, response_format: { type: 'json_object' } }
       : base;
@@ -235,13 +280,23 @@ async function send(candidate: Candidate, system: string, user: string, schemaNa
   return fetch(candidate.endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
 }
 
-async function requestCandidate(candidate: Candidate, system: string, user: string, schemaName: string, schema: Record<string, unknown>, timeoutMs: number): Promise<string> {
+async function requestCandidate(candidate: Candidate, system: string, user: string, schemaName: string, schema: Record<string, unknown>, timeoutMs: number): Promise<{ content: string; usage?: TokenUsage }> {
   let response: Response;
-  const deadline = Date.now() + timeoutMs;
-  const attempt = (mode: 'structured' | 'json' | 'plain') => send(candidate, system, user, schemaName, schema, mode, Math.max(1, deadline - Date.now()));
+  const candidateTimeout = candidate.provider === 'custom' ? candidate.tokenLimit === 1500 ? 20_000 : candidate.tokenLimit === 9500 ? 55_000 : 45_000 : timeoutMs;
+  const deadline = Date.now() + candidateTimeout;
+  const attempt = (mode: 'structured' | 'json' | 'plain' | 'custom-json' | 'custom-json-no-reasoning') => send(candidate, system, user, schemaName, schema, mode, Math.max(1, deadline - Date.now()));
   try {
-    response = await attempt('structured');
-    if (response.status === 400) {
+    response = candidate.provider === 'custom' ? await attempt('custom-json') : await attempt('structured');
+    if (response.status === 400 && candidate.provider === 'custom') {
+      const details = await response.text().catch(() => '');
+      failureLog(candidate, 400, null, `Ошибка JSON-режима: ${details.slice(0, 240)}`);
+      response = await attempt('custom-json-no-reasoning');
+      if (response.status === 400) {
+        const fallbackDetails = await response.text().catch(() => '');
+        failureLog(candidate, 400, null, `Ошибка JSON-режима без reasoning_effort: ${fallbackDetails.slice(0, 240)}`);
+        response = await attempt('plain');
+      }
+    } else if (response.status === 400) {
       const details = await response.text().catch(() => '');
       failureLog(candidate, 400, null, `Ошибка структурированного формата: ${details.slice(0, 240)}`);
       response = await attempt('json');
@@ -274,7 +329,7 @@ async function requestCandidate(candidate: Candidate, system: string, user: stri
     throw error;
   }
 
-  let payload: { choices?: Array<{ message?: { content?: unknown }; finish_reason?: unknown }> };
+  let payload: { choices?: Array<{ message?: { content?: unknown }; finish_reason?: unknown }>; usage?: TokenUsage };
   try { payload = await response.json() as typeof payload; }
   catch (error) {
     const message = 'Ответ провайдера не является корректным JSON.';
@@ -285,7 +340,7 @@ async function requestCandidate(candidate: Candidate, system: string, user: stri
   const content = payload.choices?.[0]?.message?.content;
   try {
     if (typeof content !== 'string') throw new DeckQualityError('Провайдер вернул пустой ответ.');
-    return content;
+    return { content, usage: payload.usage };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Провайдер вернул пустой ответ.';
     failureLog(candidate, response.status, finishReason, message);
@@ -298,10 +353,10 @@ function rateLimitError(waitMs: number): Error & { status: number } {
   return Object.assign(new Error(`Слишком много запросов к ИИ. Подождите около ${seconds} сек. и попробуйте снова.`), { status: 429 });
 }
 
-async function runCascade<T>(theme: string, system: string, user: string, schemaName: string, schema: Record<string, unknown>, tokenLimit: (candidate: Candidate) => number, timeoutMs: number, parse: (content: string) => T): Promise<{ result: T; provider: Provider; model: string }> {
+async function runCascade<T>(theme: string, system: string, user: string, schemaName: string, schema: Record<string, unknown>, tokenLimit: (candidate: Candidate) => number, timeoutMs: number, parse: (content: string) => T): Promise<{ result: T; provider: Provider; model: string; usage?: TokenUsage }> {
   const candidates = getCandidates();
   if (!candidates.length) {
-    throw Object.assign(new Error('На сервере не настроен ни один API-ключ (GEMINI_API_KEY, OPENROUTER_API_KEY или GROQ_API_KEY) в server/.env'), { status: 500 });
+    throw Object.assign(new Error('На сервере не настроен ни один API-ключ (CUSTOM_AI_BASE_URL и CUSTOM_AI_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY или GROQ_API_KEY) в server/.env'), { status: 500 });
   }
 
   const now = Date.now();
@@ -314,16 +369,16 @@ async function runCascade<T>(theme: string, system: string, user: string, schema
   for (const candidate of ordered) {
     const key = `${candidate.provider}:${candidate.model}`;
     try {
-      const content = await requestCandidate({ ...candidate, tokenLimit: tokenLimit(candidate) }, system, user, schemaName, schema, timeoutMs);
+      const response = await requestCandidate({ ...candidate, tokenLimit: tokenLimit(candidate) }, system, user, schemaName, schema, timeoutMs);
       let result: T;
-      try { result = parse(content); }
+      try { result = parse(response.content); }
       catch (error) {
         const message = error instanceof Error ? error.message : 'Ответ колоды не прошёл проверку.';
         failureLog(candidate, 'проверка', null, message);
         throw error instanceof DeckQualityError ? error : new DeckQualityError(message);
       }
       cooldownUntil.delete(key);
-      return { result, provider: candidate.provider, model: candidate.model };
+      return { result, provider: candidate.provider, model: candidate.model, usage: response.usage };
     } catch (error) {
       const status = typeof error === 'object' && error && 'status' in error ? Number(error.status) : 0;
       if (status !== 429) allRateLimited = false;
@@ -335,9 +390,16 @@ async function runCascade<T>(theme: string, system: string, user: string, schema
   throw Object.assign(new Error('Не удалось создать колоду: все доступные сервисы ИИ временно недоступны. Попробуйте позже.'), { status: 502 });
 }
 
-export async function generateDeck(theme: string): Promise<{ deck: Deck; provider: Provider; model: string }> {
-  const generated = await runCascade(theme, systemPrompt, `Создай колоду строго по теме «${theme}».`, 'russian_guess_who_deck', deckSchema, candidate => candidate.provider === 'openrouter' ? 6500 : candidate.provider === 'gemini' ? 4500 : 3600, 18_000, content => parseDeck(content, theme));
-  console.log(`[AI] Колода «${theme}» готова (${generated.provider} / ${generated.model})`);
+export async function generateDeck(theme: string, count: 16 | 24 = 16): Promise<{ deck: Deck; provider: Provider; model: string }> {
+  const targetCount = count === 24 ? 24 : 16;
+  const prompt = `${systemPrompt.replace('Выбери 16 самых известных', `Верни ровно ${targetCount} разных канонических персонажей`).replace('summary — 1–2 предложения; facts — 3–4 коротких проверяемых факта.', '')}
+Форматируй ответ как компактный минифицированный JSON в одну строку, без отступов, переносов строк и лишних пробелов.
+${canonScopeRule} ${distinctNamesRule}
+tagline — строго 2–4 слова. dossier.summary — одно короткое предложение максимум из 12 слов. dossier.facts — 2–3 кратких проверяемых факта по 4–8 слов каждый, без длинных фраз и абзацев.`;
+  const startedAt = Date.now();
+  const generated = await runCascade(theme, prompt, `Создай ровно ${targetCount} уникальных канонических персонажей строго по теме «${theme}».`, 'russian_guess_who_deck', deckSchema, candidate => candidate.provider === 'custom' ? targetCount === 24 ? 9500 : 6500 : targetCount === 24 ? candidate.provider === 'openrouter' ? 8000 : candidate.provider === 'gemini' ? 6800 : 5200 : candidate.provider === 'openrouter' ? 6500 : candidate.provider === 'gemini' ? 4500 : 3600, 18_000, content => parseDeck(content, theme, targetCount));
+  const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+  console.log(`[AI] Колода «${theme}» (${targetCount} карт) готова (${generated.provider} / ${generated.model} · ${elapsed}s${formatUsage(generated.usage)})`);
   return { deck: generated.result, provider: generated.provider, model: generated.model };
 }
 
@@ -350,11 +412,21 @@ export interface ReplaceDeckCardInput {
 }
 
 export async function replaceDeckCard(input: ReplaceDeckCardInput): Promise<{ card: CharacterCard; provider: Provider; model: string }> {
+  const startedAt = Date.now();
   const system = `Ты заменяешь одну карточку в русскоязычной колоде «Угадай кто?». Создай ровно одного знакового, широко известного канонического персонажа темы «${input.theme}».
+${canonScopeRule} ${distinctNamesRule}
 Строго запрещены персонаж «${input.rejectedName}», любое имя из списка уже занятых персонажей и псевдоним/альтер-эго существующего героя. Используй настоящее русское фанатское имя без английского оригинала в скобках и без буквального нелепого перевода.
 Верни только JSON {"name":string,"tagline":string,"tags":string[],"dossier":{"summary":string,"facts":string[]}} без id и accentColor. tagline — 2–4 слова, отдельная подсказка, не повторяющая имя. tags — ровно 3 коротких русских признака; предпочитай группу из существующих: ${input.existingGroups.join(', ') || 'выбери подходящую группе темы'}. Сохрани структуру тегов по подсказке: ${input.tagPatternHint?.join(' · ') || 'группа, пол, архетип или статус'}. summary — 1–2 предложения; facts — 3–4 конкретных проверяемых факта без общих фраз.`;
   const user = `Замени персонажа «${input.rejectedName}» в теме «${input.theme}». Имена, которые уже есть на поле: ${input.existingNames.join(', ')}. Не используй ни одного из этих персонажей и не дублируй их под псевдонимом.`;
-  const generated = await runCascade(input.theme, system, user, 'russian_guess_who_replacement', replacementSchema, candidate => candidate.provider === 'openrouter' ? 1200 : 900, 10_000, content => parseSingleCard(content, input.theme, input.existingNames, input.rejectedName));
-  console.log(`[AI] Замена карточки «${input.rejectedName}» -> «${generated.result.name}» (${generated.provider} / ${generated.model})`);
+  const generated = await runCascade(input.theme, system, user, 'russian_guess_who_replacement', replacementSchema, candidate => candidate.provider === 'custom' ? 1500 : candidate.provider === 'openrouter' ? 1200 : 900, 10_000, content => parseSingleCard(content, input.theme, input.existingNames, input.rejectedName));
+  const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+  console.log(`[AI] Замена карточки «${input.rejectedName}» -> «${generated.result.name}» (${generated.provider} / ${generated.model} · ${elapsed}s${formatUsage(generated.usage)})`);
   return { card: generated.result, provider: generated.provider, model: generated.model };
+}
+
+function formatUsage(usage?: TokenUsage): string {
+  if (!usage || ![usage.total_tokens, usage.prompt_tokens, usage.completion_tokens].some(value => typeof value === 'number')) return '';
+  const details = [typeof usage.prompt_tokens === 'number' ? `in: ${usage.prompt_tokens}` : '', typeof usage.completion_tokens === 'number' ? `out: ${usage.completion_tokens}` : ''].filter(Boolean);
+  const total = typeof usage.total_tokens === 'number' ? `${usage.total_tokens} tok` : 'tokens';
+  return ` · ${total}${details.length ? ` (${details.join(', ')})` : ''}`;
 }

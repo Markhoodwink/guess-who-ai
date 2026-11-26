@@ -1,0 +1,2796 @@
+[
+  {
+    "id": "dota-hero-1",
+    "name": "Anti-Mage",
+    "tagline": "Ближний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/antimage.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Anti-Mage — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Мобильность, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Нюкер",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-2",
+    "name": "Axe",
+    "tagline": "Ближний бой · Инициатор · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/axe.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Axe — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Инициатор, Живучесть, Контроль, Кэрри.",
+      "facts": [
+        "Роли: Инициатор, Живучесть, Контроль, Кэрри",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-3",
+    "name": "Bane",
+    "tagline": "Дальний бой · Поддержка · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bane.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Bane — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Поддержка, Контроль, Нюкер, Живучесть.",
+      "facts": [
+        "Роли: Поддержка, Контроль, Нюкер, Живучесть",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 425",
+        "Количество ног: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-4",
+    "name": "Bloodseeker",
+    "tagline": "Ближний бой · Кэрри · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bloodseeker.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Bloodseeker — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Контроль, Нюкер, Инициатор.",
+      "facts": [
+        "Роли: Кэрри, Контроль, Нюкер, Инициатор",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-5",
+    "name": "Crystal Maiden",
+    "tagline": "Дальний бой · Поддержка · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/crystal_maiden.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Crystal Maiden — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Контроль, Нюкер.",
+      "facts": [
+        "Роли: Поддержка, Контроль, Нюкер",
+        "Базовая скорость передвижения: 280",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-6",
+    "name": "Drow Ranger",
+    "tagline": "Дальний бой · Кэрри · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/drow_ranger.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Drow Ranger — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Контроль, Пушер.",
+      "facts": [
+        "Роли: Кэрри, Контроль, Пушер",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 625",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-7",
+    "name": "Earthshaker",
+    "tagline": "Ближний бой · Поддержка · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/earthshaker.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Earthshaker — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Поддержка, Инициатор, Контроль, Нюкер.",
+      "facts": [
+        "Роли: Поддержка, Инициатор, Контроль, Нюкер",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-8",
+    "name": "Juggernaut",
+    "tagline": "Ближний бой · Кэрри · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/juggernaut.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Juggernaut — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Пушер, Мобильность.",
+      "facts": [
+        "Роли: Кэрри, Пушер, Мобильность",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-9",
+    "name": "Mirana",
+    "tagline": "Дальний бой · Кэрри · Поддержка",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/mirana.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Mirana — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Поддержка, Мобильность, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Поддержка, Мобильность, Нюкер, Контроль",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 630",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-10",
+    "name": "Morphling",
+    "tagline": "Дальний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/morphling.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Morphling — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Мобильность, Живучесть, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Живучесть, Нюкер, Контроль",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 350",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-11",
+    "name": "Shadow Fiend",
+    "tagline": "Дальний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/nevermore.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Shadow Fiend — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Нюкер",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 525",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-12",
+    "name": "Phantom Lancer",
+    "tagline": "Ближний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/phantom_lancer.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Phantom Lancer — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Мобильность, Пушер, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Пушер, Нюкер",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 225",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-13",
+    "name": "Puck",
+    "tagline": "Дальний бой · Инициатор · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/puck.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Puck — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Инициатор, Контроль, Мобильность, Нюкер.",
+      "facts": [
+        "Роли: Инициатор, Контроль, Мобильность, Нюкер",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 550",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-14",
+    "name": "Pudge",
+    "tagline": "Ближний бой · Контроль · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Контроль"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/pudge.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Pudge — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Контроль, Инициатор, Живучесть, Нюкер.",
+      "facts": [
+        "Роли: Контроль, Инициатор, Живучесть, Нюкер",
+        "Базовая скорость передвижения: 280",
+        "Дальность атаки: 175",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-15",
+    "name": "Razor",
+    "tagline": "Дальний бой · Кэрри · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/razor.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Razor — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Живучесть, Нюкер, Пушер.",
+      "facts": [
+        "Роли: Кэрри, Живучесть, Нюкер, Пушер",
+        "Базовая скорость передвижения: 280",
+        "Дальность атаки: 475",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-16",
+    "name": "Sand King",
+    "tagline": "Ближний бой · Инициатор · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Ближний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/sand_king.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Sand King — герой Dota 2 с основным атрибутом «универсал», типом атаки «ближний бой» и ролями: Инициатор, Контроль, Поддержка, Нюкер, Мобильность.",
+      "facts": [
+        "Роли: Инициатор, Контроль, Поддержка, Нюкер, Мобильность",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 150",
+        "Количество ног: 6"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-17",
+    "name": "Storm Spirit",
+    "tagline": "Дальний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/storm_spirit.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Storm Spirit — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Кэрри, Мобильность, Нюкер, Инициатор, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Нюкер, Инициатор, Контроль",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 480",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-18",
+    "name": "Sven",
+    "tagline": "Ближний бой · Кэрри · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/sven.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Sven — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Контроль, Инициатор, Живучесть, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Контроль, Инициатор, Живучесть, Нюкер",
+        "Базовая скорость передвижения: 325",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-19",
+    "name": "Tiny",
+    "tagline": "Ближний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/tiny.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Tiny — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Нюкер, Пушер, Инициатор, Живучесть, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Нюкер, Пушер, Инициатор, Живучесть, Контроль",
+        "Базовая скорость передвижения: 275",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-20",
+    "name": "Vengeful Spirit",
+    "tagline": "Дальний бой · Поддержка · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/vengefulspirit.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Vengeful Spirit — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Поддержка, Инициатор, Контроль, Нюкер, Мобильность.",
+      "facts": [
+        "Роли: Поддержка, Инициатор, Контроль, Нюкер, Мобильность",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 400",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-21",
+    "name": "Windranger",
+    "tagline": "Дальний бой · Кэрри · Поддержка",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/windrunner.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Windranger — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Кэрри, Поддержка, Контроль, Мобильность, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Поддержка, Контроль, Мобильность, Нюкер",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-22",
+    "name": "Zeus",
+    "tagline": "Дальний бой · Нюкер · Кэрри",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Нюкер"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/zuus.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Zeus — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Нюкер, Кэрри.",
+      "facts": [
+        "Роли: Нюкер, Кэрри",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 365",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-23",
+    "name": "Kunkka",
+    "tagline": "Ближний бой · Кэрри · Поддержка",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/kunkka.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Kunkka — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Поддержка, Контроль, Инициатор, Живучесть, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Поддержка, Контроль, Инициатор, Живучесть, Нюкер",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-25",
+    "name": "Lina",
+    "tagline": "Дальний бой · Поддержка · Кэрри",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/lina.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Lina — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Кэрри, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Кэрри, Нюкер, Контроль",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 670",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-26",
+    "name": "Lion",
+    "tagline": "Дальний бой · Поддержка · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/lion.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Lion — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Контроль, Нюкер, Инициатор.",
+      "facts": [
+        "Роли: Поддержка, Контроль, Нюкер, Инициатор",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-27",
+    "name": "Shadow Shaman",
+    "tagline": "Дальний бой · Поддержка · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/shadow_shaman.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Shadow Shaman — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Пушер, Контроль, Нюкер, Инициатор.",
+      "facts": [
+        "Роли: Поддержка, Пушер, Контроль, Нюкер, Инициатор",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 400",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-28",
+    "name": "Slardar",
+    "tagline": "Ближний бой · Кэрри · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/slardar.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Slardar — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Живучесть, Инициатор, Контроль, Мобильность.",
+      "facts": [
+        "Роли: Кэрри, Живучесть, Инициатор, Контроль, Мобильность",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 150",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-29",
+    "name": "Tidehunter",
+    "tagline": "Ближний бой · Инициатор · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/tidehunter.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Tidehunter — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Инициатор, Живучесть, Контроль, Нюкер, Кэрри.",
+      "facts": [
+        "Роли: Инициатор, Живучесть, Контроль, Нюкер, Кэрри",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-30",
+    "name": "Witch Doctor",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/witch_doctor.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Witch Doctor — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Контроль",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 550",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-31",
+    "name": "Lich",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/lich.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Lich — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Нюкер.",
+      "facts": [
+        "Роли: Поддержка, Нюкер",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 550",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-32",
+    "name": "Riki",
+    "tagline": "Ближний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/riki.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Riki — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Мобильность, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Контроль",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-33",
+    "name": "Enigma",
+    "tagline": "Дальний бой · Контроль · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Контроль"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/enigma.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Enigma — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Контроль, Инициатор, Пушер.",
+      "facts": [
+        "Роли: Контроль, Инициатор, Пушер",
+        "Базовая скорость передвижения: 280",
+        "Дальность атаки: 500",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-34",
+    "name": "Tinker",
+    "tagline": "Дальний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/tinker.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Tinker — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Кэрри, Нюкер, Пушер.",
+      "facts": [
+        "Роли: Кэрри, Нюкер, Пушер",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 500",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-35",
+    "name": "Sniper",
+    "tagline": "Дальний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/sniper.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Sniper — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Нюкер",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 550",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-36",
+    "name": "Necrophos",
+    "tagline": "Дальний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/necrolyte.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Necrophos — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Кэрри, Нюкер, Живучесть, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Нюкер, Живучесть, Контроль",
+        "Базовая скорость передвижения: 280",
+        "Дальность атаки: 500",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-37",
+    "name": "Warlock",
+    "tagline": "Дальний бой · Поддержка · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/warlock.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Warlock — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Инициатор, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Инициатор, Контроль",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-38",
+    "name": "Beastmaster",
+    "tagline": "Ближний бой · Инициатор · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Ближний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/beastmaster.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Beastmaster — герой Dota 2 с основным атрибутом «универсал», типом атаки «ближний бой» и ролями: Инициатор, Контроль, Живучесть, Нюкер.",
+      "facts": [
+        "Роли: Инициатор, Контроль, Живучесть, Нюкер",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-39",
+    "name": "Queen of Pain",
+    "tagline": "Дальний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/queenofpain.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Queen of Pain — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Кэрри, Нюкер, Мобильность.",
+      "facts": [
+        "Роли: Кэрри, Нюкер, Мобильность",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 550",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-40",
+    "name": "Venomancer",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/venomancer.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Venomancer — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Инициатор, Пушер, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Инициатор, Пушер, Контроль",
+        "Базовая скорость передвижения: 280",
+        "Дальность атаки: 450",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-41",
+    "name": "Faceless Void",
+    "tagline": "Ближний бой · Кэрри · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/faceless_void.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Faceless Void — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Инициатор, Контроль, Мобильность, Живучесть.",
+      "facts": [
+        "Роли: Кэрри, Инициатор, Контроль, Мобильность, Живучесть",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-42",
+    "name": "Wraith King",
+    "tagline": "Ближний бой · Кэрри · Поддержка",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/skeleton_king.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Wraith King — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Поддержка, Живучесть, Контроль, Инициатор.",
+      "facts": [
+        "Роли: Кэрри, Поддержка, Живучесть, Контроль, Инициатор",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-43",
+    "name": "Death Prophet",
+    "tagline": "Дальний бой · Кэрри · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/death_prophet.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Death Prophet — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Кэрри, Пушер, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Пушер, Нюкер, Контроль",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 500",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-44",
+    "name": "Phantom Assassin",
+    "tagline": "Ближний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/phantom_assassin.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Phantom Assassin — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Мобильность.",
+      "facts": [
+        "Роли: Кэрри, Мобильность",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-45",
+    "name": "Pugna",
+    "tagline": "Дальний бой · Нюкер · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Нюкер"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/pugna.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Pugna — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Нюкер, Пушер.",
+      "facts": [
+        "Роли: Нюкер, Пушер",
+        "Базовая скорость передвижения: 325",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-46",
+    "name": "Templar Assassin",
+    "tagline": "Дальний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/templar_assassin.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Templar Assassin — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Мобильность.",
+      "facts": [
+        "Роли: Кэрри, Мобильность",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 250",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-47",
+    "name": "Viper",
+    "tagline": "Дальний бой · Кэрри · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/viper.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Viper — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Живучесть, Инициатор, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Живучесть, Инициатор, Контроль",
+        "Базовая скорость передвижения: 275",
+        "Дальность атаки: 575",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-48",
+    "name": "Luna",
+    "tagline": "Дальний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/luna.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Luna — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Нюкер, Пушер.",
+      "facts": [
+        "Роли: Кэрри, Нюкер, Пушер",
+        "Базовая скорость передвижения: 325",
+        "Дальность атаки: 330",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-49",
+    "name": "Dragon Knight",
+    "tagline": "Ближний бой · Кэрри · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/dragon_knight.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Dragon Knight — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Пушер, Живучесть, Контроль, Инициатор, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Пушер, Живучесть, Контроль, Инициатор, Нюкер",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-50",
+    "name": "Dazzle",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/dazzle.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Dazzle — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Контроль",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 575",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-51",
+    "name": "Clockwerk",
+    "tagline": "Ближний бой · Инициатор · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/rattletrap.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Clockwerk — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Инициатор, Контроль, Живучесть, Нюкер.",
+      "facts": [
+        "Роли: Инициатор, Контроль, Живучесть, Нюкер",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-52",
+    "name": "Leshrac",
+    "tagline": "Дальний бой · Кэрри · Поддержка",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/leshrac.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Leshrac — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Кэрри, Поддержка, Нюкер, Пушер, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Поддержка, Нюкер, Пушер, Контроль",
+        "Базовая скорость передвижения: 325",
+        "Дальность атаки: 575",
+        "Количество ног: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-53",
+    "name": "Nature's Prophet",
+    "tagline": "Дальний бой · Кэрри · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/furion.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Nature's Prophet — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Кэрри, Пушер, Мобильность, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Пушер, Мобильность, Нюкер",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-54",
+    "name": "Lifestealer",
+    "tagline": "Ближний бой · Кэрри · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/life_stealer.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Lifestealer — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Живучесть, Мобильность, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Живучесть, Мобильность, Контроль",
+        "Базовая скорость передвижения: 320",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-55",
+    "name": "Dark Seer",
+    "tagline": "Ближний бой · Инициатор · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Ближний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/dark_seer.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Dark Seer — герой Dota 2 с основным атрибутом «интеллект», типом атаки «ближний бой» и ролями: Инициатор, Мобильность, Контроль.",
+      "facts": [
+        "Роли: Инициатор, Мобильность, Контроль",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-56",
+    "name": "Clinkz",
+    "tagline": "Дальний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/clinkz.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Clinkz — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Мобильность, Пушер.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Пушер",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-57",
+    "name": "Omniknight",
+    "tagline": "Ближний бой · Поддержка · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/omniknight.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Omniknight — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Поддержка, Живучесть, Нюкер.",
+      "facts": [
+        "Роли: Поддержка, Живучесть, Нюкер",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-58",
+    "name": "Enchantress",
+    "tagline": "Дальний бой · Поддержка · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/enchantress.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Enchantress — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Пушер, Живучесть, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Пушер, Живучесть, Контроль",
+        "Базовая скорость передвижения: 320",
+        "Дальность атаки: 575",
+        "Количество ног: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-59",
+    "name": "Huskar",
+    "tagline": "Дальний бой · Кэрри · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/huskar.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Huskar — герой Dota 2 с основным атрибутом «сила», типом атаки «дальний бой» и ролями: Кэрри, Живучесть, Инициатор.",
+      "facts": [
+        "Роли: Кэрри, Живучесть, Инициатор",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 400",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-60",
+    "name": "Night Stalker",
+    "tagline": "Ближний бой · Кэрри · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/night_stalker.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Night Stalker — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Инициатор, Живучесть, Контроль, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Инициатор, Живучесть, Контроль, Нюкер",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-61",
+    "name": "Broodmother",
+    "tagline": "Ближний бой · Кэрри · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/broodmother.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Broodmother — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Пушер, Мобильность, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Пушер, Мобильность, Нюкер",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 175",
+        "Количество ног: 8"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-62",
+    "name": "Bounty Hunter",
+    "tagline": "Ближний бой · Мобильность · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Мобильность"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bounty_hunter.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Bounty Hunter — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Мобильность, Нюкер.",
+      "facts": [
+        "Роли: Мобильность, Нюкер",
+        "Базовая скорость передвижения: 325",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-63",
+    "name": "Weaver",
+    "tagline": "Дальний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/weaver.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Weaver — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Мобильность.",
+      "facts": [
+        "Роли: Кэрри, Мобильность",
+        "Базовая скорость передвижения: 275",
+        "Дальность атаки: 425",
+        "Количество ног: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-64",
+    "name": "Jakiro",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/jakiro.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Jakiro — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Пушер, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Пушер, Контроль",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 400",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-65",
+    "name": "Batrider",
+    "tagline": "Дальний бой · Инициатор · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/batrider.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Batrider — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Инициатор, Контроль, Мобильность.",
+      "facts": [
+        "Роли: Инициатор, Контроль, Мобильность",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 400",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-66",
+    "name": "Chen",
+    "tagline": "Дальний бой · Поддержка · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/chen.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Chen — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Пушер.",
+      "facts": [
+        "Роли: Поддержка, Пушер",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 650",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-67",
+    "name": "Spectre",
+    "tagline": "Ближний бой · Кэрри · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/spectre.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Spectre — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Живучесть, Мобильность.",
+      "facts": [
+        "Роли: Кэрри, Живучесть, Мобильность",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 150",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-68",
+    "name": "Ancient Apparition",
+    "tagline": "Дальний бой · Поддержка · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/ancient_apparition.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ancient Apparition — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Контроль, Нюкер.",
+      "facts": [
+        "Роли: Поддержка, Контроль, Нюкер",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 675",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-69",
+    "name": "Doom",
+    "tagline": "Ближний бой · Кэрри · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/doom_bringer.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Doom — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Контроль, Инициатор, Живучесть, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Контроль, Инициатор, Живучесть, Нюкер",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 175",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-70",
+    "name": "Ursa",
+    "tagline": "Ближний бой · Кэрри · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/ursa.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ursa — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Живучесть, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Живучесть, Контроль",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-71",
+    "name": "Spirit Breaker",
+    "tagline": "Ближний бой · Кэрри · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/spirit_breaker.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Spirit Breaker — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Инициатор, Контроль, Живучесть, Мобильность.",
+      "facts": [
+        "Роли: Кэрри, Инициатор, Контроль, Живучесть, Мобильность",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 170",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-72",
+    "name": "Gyrocopter",
+    "tagline": "Дальний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/gyrocopter.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Gyrocopter — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Нюкер, Контроль",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 365",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-73",
+    "name": "Alchemist",
+    "tagline": "Ближний бой · Кэрри · Поддержка",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/alchemist.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Alchemist — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Поддержка, Живучесть, Контроль, Инициатор, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Поддержка, Живучесть, Контроль, Инициатор, Нюкер",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-74",
+    "name": "Invoker",
+    "tagline": "Дальний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/invoker.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Invoker — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Кэрри, Нюкер, Контроль, Мобильность, Пушер.",
+      "facts": [
+        "Роли: Кэрри, Нюкер, Контроль, Мобильность, Пушер",
+        "Базовая скорость передвижения: 280",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-75",
+    "name": "Silencer",
+    "tagline": "Дальний бой · Кэрри · Поддержка",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/silencer.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Silencer — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Кэрри, Поддержка, Контроль, Инициатор, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Поддержка, Контроль, Инициатор, Нюкер",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-76",
+    "name": "Outworld Devourer",
+    "tagline": "Дальний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/obsidian_destroyer.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Outworld Devourer — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Кэрри, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Нюкер, Контроль",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 450",
+        "Количество ног: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-77",
+    "name": "Lycan",
+    "tagline": "Ближний бой · Кэрри · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/lycan.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Lycan — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Пушер, Живучесть, Мобильность.",
+      "facts": [
+        "Роли: Кэрри, Пушер, Живучесть, Мобильность",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-78",
+    "name": "Brewmaster",
+    "tagline": "Ближний бой · Кэрри · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/brewmaster.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Brewmaster — герой Dota 2 с основным атрибутом «универсал», типом атаки «ближний бой» и ролями: Кэрри, Инициатор, Живучесть, Контроль, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Инициатор, Живучесть, Контроль, Нюкер",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-79",
+    "name": "Shadow Demon",
+    "tagline": "Дальний бой · Поддержка · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/shadow_demon.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Shadow Demon — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Контроль, Инициатор, Нюкер.",
+      "facts": [
+        "Роли: Поддержка, Контроль, Инициатор, Нюкер",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 500",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-80",
+    "name": "Lone Druid",
+    "tagline": "Дальний бой · Кэрри · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/lone_druid.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Lone Druid — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Пушер, Живучесть.",
+      "facts": [
+        "Роли: Кэрри, Пушер, Живучесть",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 550",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-81",
+    "name": "Chaos Knight",
+    "tagline": "Ближний бой · Кэрри · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/chaos_knight.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Chaos Knight — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Контроль, Живучесть, Пушер, Инициатор.",
+      "facts": [
+        "Роли: Кэрри, Контроль, Живучесть, Пушер, Инициатор",
+        "Базовая скорость передвижения: 325",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-82",
+    "name": "Meepo",
+    "tagline": "Ближний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/meepo.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Meepo — герой Dota 2 с основным атрибутом «универсал», типом атаки «ближний бой» и ролями: Кэрри, Мобильность, Нюкер, Контроль, Инициатор, Пушер.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Нюкер, Контроль, Инициатор, Пушер",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-83",
+    "name": "Treant Protector",
+    "tagline": "Ближний бой · Поддержка · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/treant.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Treant Protector — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Поддержка, Инициатор, Живучесть, Контроль, Мобильность.",
+      "facts": [
+        "Роли: Поддержка, Инициатор, Живучесть, Контроль, Мобильность",
+        "Базовая скорость передвижения: 280",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-84",
+    "name": "Ogre Magi",
+    "tagline": "Ближний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/ogre_magi.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ogre Magi — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Поддержка, Нюкер, Контроль, Живучесть, Инициатор.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Контроль, Живучесть, Инициатор",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-85",
+    "name": "Undying",
+    "tagline": "Ближний бой · Поддержка · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/undying.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Undying — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Поддержка, Живучесть, Контроль, Нюкер.",
+      "facts": [
+        "Роли: Поддержка, Живучесть, Контроль, Нюкер",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-86",
+    "name": "Rubick",
+    "tagline": "Дальний бой · Поддержка · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/rubick.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Rubick — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Контроль, Нюкер.",
+      "facts": [
+        "Роли: Поддержка, Контроль, Нюкер",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 550",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-87",
+    "name": "Disruptor",
+    "tagline": "Дальний бой · Поддержка · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/disruptor.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Disruptor — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Контроль, Нюкер, Инициатор.",
+      "facts": [
+        "Роли: Поддержка, Контроль, Нюкер, Инициатор",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 625",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-88",
+    "name": "Nyx Assassin",
+    "tagline": "Ближний бой · Контроль · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Ближний бой",
+      "Контроль"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/nyx_assassin.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Nyx Assassin — герой Dota 2 с основным атрибутом «универсал», типом атаки «ближний бой» и ролями: Контроль, Нюкер, Инициатор, Мобильность.",
+      "facts": [
+        "Роли: Контроль, Нюкер, Инициатор, Мобильность",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 150",
+        "Количество ног: 6"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-89",
+    "name": "Naga Siren",
+    "tagline": "Ближний бой · Кэрри · Поддержка",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/naga_siren.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Naga Siren — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Поддержка, Пушер, Контроль, Инициатор, Мобильность.",
+      "facts": [
+        "Роли: Кэрри, Поддержка, Пушер, Контроль, Инициатор, Мобильность",
+        "Базовая скорость передвижения: 330",
+        "Дальность атаки: 150",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-90",
+    "name": "Keeper of the Light",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/keeper_of_the_light.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Keeper of the Light — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Контроль",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-91",
+    "name": "Io",
+    "tagline": "Дальний бой · Поддержка · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/wisp.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Io — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Поддержка, Мобильность, Нюкер.",
+      "facts": [
+        "Роли: Поддержка, Мобильность, Нюкер",
+        "Базовая скорость передвижения: 320",
+        "Дальность атаки: 500",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-92",
+    "name": "Visage",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/visage.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Visage — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Живучесть, Контроль, Пушер.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Живучесть, Контроль, Пушер",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 600",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-93",
+    "name": "Slark",
+    "tagline": "Ближний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/slark.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Slark — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Мобильность, Контроль, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Контроль, Нюкер",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-94",
+    "name": "Medusa",
+    "tagline": "Дальний бой · Кэрри · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/medusa.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Medusa — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Контроль, Живучесть.",
+      "facts": [
+        "Роли: Кэрри, Контроль, Живучесть",
+        "Базовая скорость передвижения: 275",
+        "Дальность атаки: 600",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-95",
+    "name": "Troll Warlord",
+    "tagline": "Дальний бой · Кэрри · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/troll_warlord.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Troll Warlord — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Кэрри, Пушер, Контроль, Живучесть.",
+      "facts": [
+        "Роли: Кэрри, Пушер, Контроль, Живучесть",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 500",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-96",
+    "name": "Centaur Warrunner",
+    "tagline": "Ближний бой · Живучесть · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Живучесть"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/centaur.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Centaur Warrunner — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Живучесть, Инициатор, Контроль, Нюкер, Мобильность.",
+      "facts": [
+        "Роли: Живучесть, Инициатор, Контроль, Нюкер, Мобильность",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 150",
+        "Количество ног: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-97",
+    "name": "Magnus",
+    "tagline": "Ближний бой · Инициатор · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Ближний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/magnataur.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Magnus — герой Dota 2 с основным атрибутом «универсал», типом атаки «ближний бой» и ролями: Инициатор, Контроль, Нюкер, Мобильность.",
+      "facts": [
+        "Роли: Инициатор, Контроль, Нюкер, Мобильность",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 200",
+        "Количество ног: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-98",
+    "name": "Timbersaw",
+    "tagline": "Ближний бой · Нюкер · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Нюкер"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/shredder.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Timbersaw — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Нюкер, Живучесть, Мобильность.",
+      "facts": [
+        "Роли: Нюкер, Живучесть, Мобильность",
+        "Базовая скорость передвижения: 280",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-99",
+    "name": "Bristleback",
+    "tagline": "Ближний бой · Кэрри · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bristleback.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Bristleback — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Живучесть, Инициатор, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Живучесть, Инициатор, Нюкер",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-100",
+    "name": "Tusk",
+    "tagline": "Ближний бой · Инициатор · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/tusk.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Tusk — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Инициатор, Контроль, Нюкер.",
+      "facts": [
+        "Роли: Инициатор, Контроль, Нюкер",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-101",
+    "name": "Skywrath Mage",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/skywrath_mage.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Skywrath Mage — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Контроль",
+        "Базовая скорость передвижения: 325",
+        "Дальность атаки: 625",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-102",
+    "name": "Abaddon",
+    "tagline": "Ближний бой · Поддержка · Кэрри",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Ближний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/abaddon.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Abaddon — герой Dota 2 с основным атрибутом «универсал», типом атаки «ближний бой» и ролями: Поддержка, Кэрри, Живучесть.",
+      "facts": [
+        "Роли: Поддержка, Кэрри, Живучесть",
+        "Базовая скорость передвижения: 325",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-103",
+    "name": "Elder Titan",
+    "tagline": "Ближний бой · Инициатор · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/elder_titan.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Elder Titan — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Инициатор, Контроль, Нюкер, Живучесть.",
+      "facts": [
+        "Роли: Инициатор, Контроль, Нюкер, Живучесть",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-104",
+    "name": "Legion Commander",
+    "tagline": "Ближний бой · Кэрри · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/legion_commander.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Legion Commander — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Контроль, Инициатор, Живучесть, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Контроль, Инициатор, Живучесть, Нюкер",
+        "Базовая скорость передвижения: 325",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-105",
+    "name": "Techies",
+    "tagline": "Дальний бой · Нюкер · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Нюкер"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/techies.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Techies — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Нюкер, Контроль.",
+      "facts": [
+        "Роли: Нюкер, Контроль",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 600",
+        "Количество ног: 6"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-106",
+    "name": "Ember Spirit",
+    "tagline": "Ближний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/ember_spirit.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ember Spirit — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Мобильность, Нюкер, Контроль, Инициатор.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Нюкер, Контроль, Инициатор",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-107",
+    "name": "Earth Spirit",
+    "tagline": "Ближний бой · Нюкер · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Нюкер"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/earth_spirit.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Earth Spirit — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Нюкер, Мобильность, Контроль, Инициатор, Живучесть.",
+      "facts": [
+        "Роли: Нюкер, Мобильность, Контроль, Инициатор, Живучесть",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-108",
+    "name": "Underlord",
+    "tagline": "Ближний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/abyssal_underlord.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Underlord — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Поддержка, Нюкер, Контроль, Живучесть, Мобильность.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Контроль, Живучесть, Мобильность",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 200",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-109",
+    "name": "Terrorblade",
+    "tagline": "Ближний бой · Кэрри · Пушер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/terrorblade.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Terrorblade — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Пушер, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Пушер, Нюкер",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-110",
+    "name": "Phoenix",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/phoenix.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Phoenix — герой Dota 2 с основным атрибутом «сила», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Инициатор, Мобильность, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Инициатор, Мобильность, Контроль",
+        "Базовая скорость передвижения: 280",
+        "Дальность атаки: 500",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-111",
+    "name": "Oracle",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/oracle.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Oracle — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Контроль, Мобильность.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Контроль, Мобильность",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 625",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-112",
+    "name": "Winter Wyvern",
+    "tagline": "Дальний бой · Поддержка · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/winter_wyvern.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Winter Wyvern — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Контроль, Нюкер.",
+      "facts": [
+        "Роли: Поддержка, Контроль, Нюкер",
+        "Базовая скорость передвижения: 285",
+        "Дальность атаки: 450",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-113",
+    "name": "Arc Warden",
+    "tagline": "Дальний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/arc_warden.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Arc Warden — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Кэрри, Мобильность, Нюкер.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Нюкер",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 625",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-114",
+    "name": "Monkey King",
+    "tagline": "Ближний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/monkey_king.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Monkey King — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Мобильность, Контроль, Инициатор.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Контроль, Инициатор",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 300",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-119",
+    "name": "Dark Willow",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/dark_willow.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Dark Willow — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Контроль, Мобильность.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Контроль, Мобильность",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 475",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-120",
+    "name": "Pangolier",
+    "tagline": "Ближний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/pangolier.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Pangolier — герой Dota 2 с основным атрибутом «универсал», типом атаки «ближний бой» и ролями: Кэрри, Нюкер, Контроль, Живучесть, Мобильность, Инициатор.",
+      "facts": [
+        "Роли: Кэрри, Нюкер, Контроль, Живучесть, Мобильность, Инициатор",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-121",
+    "name": "Grimstroke",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/grimstroke.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Grimstroke — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Контроль, Мобильность.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Контроль, Мобильность",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 600",
+        "Безногий (0 ног)"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-123",
+    "name": "Hoodwink",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/hoodwink.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Hoodwink — герой Dota 2 с основным атрибутом «ловкость», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Мобильность, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Мобильность, Контроль",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 575",
+        "Количество ног: 4"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-126",
+    "name": "Void Spirit",
+    "tagline": "Ближний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/void_spirit.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Void Spirit — герой Dota 2 с основным атрибутом «универсал», типом атаки «ближний бой» и ролями: Кэрри, Мобильность, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Нюкер, Контроль",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 200",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-128",
+    "name": "Snapfire",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/snapfire.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Snapfire — герой Dota 2 с основным атрибутом «универсал», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Контроль, Мобильность.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Контроль, Мобильность",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 400",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-129",
+    "name": "Mars",
+    "tagline": "Ближний бой · Кэрри · Инициатор",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/mars.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Mars — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Инициатор, Контроль, Живучесть.",
+      "facts": [
+        "Роли: Кэрри, Инициатор, Контроль, Живучесть",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 250",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-131",
+    "name": "Ring Master",
+    "tagline": "Дальний бой · Поддержка · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/ringmaster.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Ring Master — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Поддержка, Нюкер, Мобильность, Контроль.",
+      "facts": [
+        "Роли: Поддержка, Нюкер, Мобильность, Контроль",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 575",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-135",
+    "name": "Dawnbreaker",
+    "tagline": "Ближний бой · Кэрри · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/dawnbreaker.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Dawnbreaker — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Кэрри, Живучесть.",
+      "facts": [
+        "Роли: Кэрри, Живучесть",
+        "Базовая скорость передвижения: 300",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-136",
+    "name": "Marci",
+    "tagline": "Ближний бой · Поддержка · Кэрри",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Универсал",
+      "Ближний бой",
+      "Поддержка"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/marci.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Marci — герой Dota 2 с основным атрибутом «универсал», типом атаки «ближний бой» и ролями: Поддержка, Кэрри, Инициатор, Контроль, Мобильность.",
+      "facts": [
+        "Роли: Поддержка, Кэрри, Инициатор, Контроль, Мобильность",
+        "Базовая скорость передвижения: 315",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-137",
+    "name": "Primal Beast",
+    "tagline": "Ближний бой · Инициатор · Живучесть",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Инициатор"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/primal_beast.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Primal Beast — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Инициатор, Живучесть, Контроль.",
+      "facts": [
+        "Роли: Инициатор, Живучесть, Контроль",
+        "Базовая скорость передвижения: 305",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-138",
+    "name": "Muerta",
+    "tagline": "Дальний бой · Кэрри · Нюкер",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Интеллект",
+      "Дальний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/muerta.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Muerta — герой Dota 2 с основным атрибутом «интеллект», типом атаки «дальний бой» и ролями: Кэрри, Нюкер, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Нюкер, Контроль",
+        "Базовая скорость передвижения: 295",
+        "Дальность атаки: 575",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-145",
+    "name": "Kez",
+    "tagline": "Ближний бой · Кэрри · Мобильность",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Ловкость",
+      "Ближний бой",
+      "Кэрри"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/kez.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Kez — герой Dota 2 с основным атрибутом «ловкость», типом атаки «ближний бой» и ролями: Кэрри, Мобильность, Контроль.",
+      "facts": [
+        "Роли: Кэрри, Мобильность, Контроль",
+        "Базовая скорость передвижения: 310",
+        "Дальность атаки: 225",
+        "Количество ног: 2"
+      ]
+    }
+  },
+  {
+    "id": "dota-hero-155",
+    "name": "Largo",
+    "tagline": "Ближний бой · Живучесть · Контроль",
+    "accentColor": "#8b7cf6",
+    "tags": [
+      "Сила",
+      "Ближний бой",
+      "Живучесть"
+    ],
+    "imageUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/largo.png",
+    "imageStyle": "wide",
+    "dossier": {
+      "summary": "Largo — герой Dota 2 с основным атрибутом «сила», типом атаки «ближний бой» и ролями: Живучесть, Контроль, Поддержка.",
+      "facts": [
+        "Роли: Живучесть, Контроль, Поддержка",
+        "Базовая скорость передвижения: 290",
+        "Дальность атаки: 150",
+        "Количество ног: 2"
+      ]
+    }
+  }
+]
