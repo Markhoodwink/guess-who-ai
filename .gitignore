@@ -7,4 +7,7 @@ server/.env
 server/data/deck-cache.json
 server/data/portrait-cache.json
 server/data/ai-portrait-cache.json
+server/data/community-submissions.json
+server/data/community-decks.json
+server/data/community-portraits/
 *.tsbuildinfo

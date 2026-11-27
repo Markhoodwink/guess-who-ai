@@ -13,6 +13,20 @@ import { attachRoomHandlers } from './services/rooms.js';
 import { applyCatalogPortraits } from './services/portraitService.js';
 import { resolveAiDeckPortraits } from './services/aiPortraitResolver.js';
 import { fetchProxiedImage } from './services/imageProxy.js';
+import {
+  approveSubmission,
+  checkAdminPassword,
+  createSubmission,
+  deleteCommunityDeck,
+  getAdminCounts,
+  isDuplicateCommunityTitle,
+  listPendingSubmissions,
+  listPublishedCommunityDecks,
+  publishDirectDeck,
+  readCommunityPortrait,
+  rejectSubmission,
+  validateCommunityDeckPayload,
+} from './services/communityStore.js';
 import type { CharacterCard, Deck } from './types.js';
 
 const app = express();
@@ -25,9 +39,9 @@ config({ path: path.resolve(here, '../.env') });
 const port = Number(process.env.PORT) || 3001;
 const aiRequestWindows = new Map<string, number[]>();
 const aiRateLimitMessage = 'Слишком много ИИ-генераций за короткое время. Подождите пару минут или выберите готовую базу.';
-function allowAiRequest(req: express.Request, bucket: string, limit: number): boolean {
+function allowSlidingWindow(req: express.Request, bucket: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
-  const windowStart = now - 10 * 60_000;
+  const windowStart = now - windowMs;
   const key = `${bucket}:${req.ip || req.socket.remoteAddress || 'unknown'}`;
   const active = (aiRequestWindows.get(key) || []).filter(timestamp => timestamp > windowStart);
   if (active.length >= limit) {
@@ -43,8 +57,40 @@ function allowAiRequest(req: express.Request, bucket: string, limit: number): bo
   }
   return true;
 }
+function allowAiRequest(req: express.Request, bucket: string, limit: number): boolean {
+  return allowSlidingWindow(req, bucket, limit, 10 * 60_000);
+}
+function isAdminRateLimited(req: express.Request): boolean {
+  const now = Date.now();
+  const windowStart = now - 15 * 60_000;
+  const key = `admin-fail:${req.ip || req.socket.remoteAddress || 'unknown'}`;
+  const active = (aiRequestWindows.get(key) || []).filter(timestamp => timestamp > windowStart);
+  aiRequestWindows.set(key, active);
+  return active.length >= 10;
+}
+function recordAdminFailure(req: express.Request): void {
+  allowSlidingWindow(req, 'admin-fail', 100, 15 * 60_000);
+}
+function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction): void {
+  if (isAdminRateLimited(req)) {
+    res.status(429).json({ error: 'Слишком много неудачных попыток входа. Попробуйте через 15 минут.' });
+    return;
+  }
+  const password = typeof req.headers['x-admin-password'] === 'string' ? req.headers['x-admin-password'] : undefined;
+  const status = checkAdminPassword(password);
+  if (status === 'not_configured') {
+    res.status(503).json({ error: 'Админ-панель не настроена на сервере.' });
+    return;
+  }
+  if (status === 'invalid') {
+    recordAdminFailure(req);
+    res.status(401).json({ error: 'Неверный пароль администратора.' });
+    return;
+  }
+  next();
+}
 app.use(cors());
-app.use(express.json({ limit: '128kb' }));
+app.use(express.json({ limit: '512kb' }));
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.get('/api/img', async (req, res) => {
   const rawUrl = typeof req.query.u === 'string' ? req.query.u : '';
@@ -149,6 +195,56 @@ app.post('/api/decks/replace-card', async (req, res) => {
     const message = error instanceof Error ? error.message : 'Не удалось заменить карточку.';
     return res.status(status >= 400 && status < 600 ? status : 502).json({ error: message });
   }
+});
+app.get('/api/community-portraits/:deckId/:file', async (req, res) => {
+  const portrait = await readCommunityPortrait(req.params.deckId, req.params.file);
+  if (!portrait) return res.status(404).send('Not found');
+  res.setHeader('Content-Type', portrait.contentType);
+  res.setHeader('Cache-Control', 'public, max-age=2592000');
+  return res.send(portrait.buffer);
+});
+app.get('/api/community/decks', (_req, res) => {
+  return res.json({ decks: listPublishedCommunityDecks() });
+});
+app.post('/api/community/submit', async (req, res) => {
+  if (!allowSlidingWindow(req, 'community-submit', 5, 60 * 60_000)) {
+    return res.status(429).json({ error: 'Слишком много заявок. Попробуйте позже.' });
+  }
+  const parsed = validateCommunityDeckPayload(req.body);
+  if ('error' in parsed) return res.status(400).json({ error: parsed.error });
+  if (isDuplicateCommunityTitle(parsed.title)) {
+    return res.status(409).json({ error: 'Колода с таким названием уже опубликована или ждёт проверки.' });
+  }
+  const submission = await createSubmission(parsed);
+  return res.status(201).json({ ok: true, id: submission.id });
+});
+app.post('/api/admin/verify', requireAdmin, (_req, res) => {
+  return res.json({ ok: true, ...getAdminCounts() });
+});
+app.get('/api/admin/overview', requireAdmin, (_req, res) => {
+  return res.json({ submissions: listPendingSubmissions(), published: listPublishedCommunityDecks() });
+});
+app.post('/api/admin/submissions/:id/approve', requireAdmin, async (req, res) => {
+  const titleOverride = typeof req.body?.title === 'string' ? req.body.title : undefined;
+  const deck = await approveSubmission(String(req.params.id), titleOverride);
+  if (!deck) return res.status(404).json({ error: 'Заявка не найдена.' });
+  return res.json({ ok: true, deck });
+});
+app.post('/api/admin/submissions/:id/reject', requireAdmin, async (req, res) => {
+  const removed = await rejectSubmission(String(req.params.id));
+  if (!removed) return res.status(404).json({ error: 'Заявка не найдена.' });
+  return res.json({ ok: true });
+});
+app.post('/api/admin/publish-direct', requireAdmin, async (req, res) => {
+  const parsed = validateCommunityDeckPayload(req.body);
+  if ('error' in parsed) return res.status(400).json({ error: parsed.error });
+  const deck = await publishDirectDeck(parsed);
+  return res.status(201).json({ ok: true, deck });
+});
+app.delete('/api/admin/decks/:id', requireAdmin, async (req, res) => {
+  const removed = await deleteCommunityDeck(String(req.params.id));
+  if (!removed) return res.status(404).json({ error: 'Колода не найдена.' });
+  return res.json({ ok: true });
 });
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 const clientDist = path.resolve(here, '../../client/dist');

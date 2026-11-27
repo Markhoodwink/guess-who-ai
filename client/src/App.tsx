@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { QRCodeSVG } from 'qrcode.react';
-import { Check, ChevronDown, Crown, Copy, Eye, EyeOff, Image, ImageOff, Info, LoaderCircle, RefreshCw, RotateCcw, Shuffle, Sparkles, Users, WandSparkles, X } from 'lucide-react';
+import { Check, ChevronDown, Crown, Copy, Eye, EyeOff, Image, ImageOff, Info, LoaderCircle, RefreshCw, RotateCcw, Send, Shuffle, Sparkles, Users, Volume2, VolumeX, WandSparkles, X } from 'lucide-react';
 import { mockDeck } from './data/mockDeck';
-import type { CardPoolSummary, CharacterCard, Deck } from './types';
+import type { CardPoolSummary, CharacterCard, CommunityDeck, Deck } from './types';
 import { CardAvatar } from './components/CardAvatar';
 import { DeckGeneratingState } from './components/DeckGeneratingState';
+import { AdminModal } from './components/AdminModal';
+import { isSoundEnabled, playCardFlip, playDeckReady, playReset, playRoomPing, playSelectHero, setSoundEnabled } from './utils/sounds';
 import type { RoomState } from './roomTypes';
 
 type GenerateResponse = { deck: Deck; cached: boolean; source?: string };
@@ -17,6 +19,7 @@ export default function App() {
   const [deck, setDeck] = useState<Deck>(mockDeck);
   const [presets, setPresets] = useState<Deck[]>([mockDeck]);
   const [pools, setPools] = useState<CardPoolSummary[]>([]);
+  const [communityDecks, setCommunityDecks] = useState<CommunityDeck[]>([]);
   const [rollingPool, setRollingPool] = useState(false);
   const [presetCategory, setPresetCategory] = useState('Все');
   const [recentDecks, setRecentDecks] = useState<Deck[]>(() => {
@@ -26,12 +29,16 @@ export default function App() {
   const [myCard, setMyCard] = useState<CharacterCard | null>(null);
   const [hidden, setHidden] = useState(false);
   const [showImages, setShowImages] = useState(() => localStorage.getItem('guess-who-show-images') !== 'false');
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
   const [deckSize, setDeckSize] = useState<16 | 24>(() => localStorage.getItem('guess-who-deck-size') === '24' ? 24 : 16);
   const [details, setDetails] = useState<CharacterCard | null>(null);
   const [replacingCard, setReplacingCard] = useState(false);
   const [replacementError, setReplacementError] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [roomOpen, setRoomOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [submittingCommunity, setSubmittingCommunity] = useState(false);
+  const [submittedKeys, setSubmittedKeys] = useState<Set<string>>(new Set());
   const [selectOpen, setSelectOpen] = useState(false);
   const [themeInput, setThemeInput] = useState('');
   const [roomCodeInput, setRoomCodeInput] = useState('');
@@ -46,11 +53,13 @@ export default function App() {
   const roomRef = useRef<RoomState | null>(null);
   const autoJoinRef = useRef(false);
   const progressKeyRef = useRef('');
+  const crownClicksRef = useRef<number[]>([]);
   const remaining = deck.cards.length - crossed.size;
   const deckHasImages = deck.cards.some(card => Boolean(card.imageUrl));
   const showGridMedia = showImages && deck.cards.filter(card => Boolean(card.imageUrl)).length >= Math.ceil(deck.cards.length * 0.4);
   const portraitGridMedia = showGridMedia && deck.cards.filter(card => Boolean(card.imageUrl) && card.imageStyle === 'portrait').length >= Math.ceil(deck.cards.length * 0.4);
   const setImagesVisible = (visible: boolean) => { setShowImages(visible); localStorage.setItem('guess-who-show-images', String(visible)); };
+  const toggleSound = () => { const next = !soundOn; setSoundOn(next); setSoundEnabled(next); if (next) playSelectHero(); };
 
   const notify = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2600); };
   const cleanRoomUrl = (code?: string) => {
@@ -70,10 +79,12 @@ export default function App() {
     if (previous.roundId !== next.roundId) {
       setDeck(next.deck); setCrossed(new Set()); setMyCard(null); setHidden(false);
       if (next.deck.cards.some(card => Boolean(card.imageUrl))) setImagesVisible(true);
+      playRoomPing();
       if (previous.deck.id !== next.deck.id || previous.deck.theme !== next.deck.theme) notify(`Новая тема в комнате: «${next.deck.theme}»`);
       else notify('Начат новый раунд');
       return;
     }
+    if (next.players.length > previous.players.length) playRoomPing();
     setDeck(next.deck);
     const availableIds = new Set(next.deck.cards.map(card => card.id));
     setCrossed(previousCrossed => new Set([...previousCrossed].filter(id => availableIds.has(id))));
@@ -120,7 +131,19 @@ export default function App() {
     notify('Вы вышли из комнаты');
   };
 
+  const refreshCommunityDecks = async () => {
+    try {
+      const response = await fetch('/api/community/decks');
+      if (!response.ok) return;
+      const data = await response.json() as { decks?: CommunityDeck[] };
+      setCommunityDecks(data.decks || []);
+    } catch {
+      // Игнорируем временную недоступность раздела «Разное».
+    }
+  };
+
   useEffect(() => {
+    void refreshCommunityDecks();
     fetch('/api/pools').then(async response => {
       if (!response.ok) throw new Error();
       const data = await response.json() as { pools?: CardPoolSummary[] };
@@ -157,6 +180,27 @@ export default function App() {
       }
     }).catch(() => setPresets([mockDeck]));
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === 'KeyM') {
+        event.preventDefault();
+        setAdminOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleCrownClick = () => {
+    const now = Date.now();
+    const recent = [...crownClicksRef.current.filter(ts => now - ts <= 2500), now];
+    crownClicksRef.current = recent;
+    if (recent.length >= 5) {
+      crownClicksRef.current = [];
+      setAdminOpen(true);
+    }
+  };
 
   useEffect(() => {
     const socket = io({ reconnection: true, reconnectionAttempts: Infinity, reconnectionDelay: 1000, reconnectionDelayMax: 5000, timeout: 10000 });
@@ -208,6 +252,7 @@ export default function App() {
     setDeck(next); setCrossed(new Set()); setMyCard(null); setHidden(false);
     setDetails(null); setSelectOpen(false); setPickerOpen(false); setGenerationError('');
     if (next.cards.some(card => Boolean(card.imageUrl))) setImagesVisible(true);
+    playDeckReady();
     notify(message);
     const current = roomRef.current;
     if (current) void requestRoomEvent('room:setDeck', { code: current.code, deck: next }).then(result => {
@@ -284,18 +329,41 @@ export default function App() {
   };
   const chooseRandom = () => {
     const options = deck.cards.filter(card => card.id !== myCard?.id);
-    if (options.length) setMyCard(options[Math.floor(Math.random() * options.length)]);
+    if (options.length) { setMyCard(options[Math.floor(Math.random() * options.length)]); playSelectHero(); }
     setHidden(false); setSelectOpen(false);
   };
-  const selectCard = (card: CharacterCard) => { setMyCard(card); setHidden(false); setSelectOpen(false); setDetails(null); };
+  const selectCard = (card: CharacterCard) => { setMyCard(card); setHidden(false); setSelectOpen(false); setDetails(null); playSelectHero(); };
   const reset = () => {
-    if (crossed.size && window.confirm(`Снять вычеркивание со всех ${crossed.size} карт?`)) setCrossed(new Set());
+    if (crossed.size && window.confirm(`Снять вычеркивание со всех ${crossed.size} карт?`)) { setCrossed(new Set()); playReset(); }
   };
   const toggleCrossed = (id: string) => setCrossed(previous => {
     const next = new Set(previous);
-    if (next.has(id)) next.delete(id); else next.add(id);
+    const eliminated = !next.has(id);
+    if (eliminated) next.add(id); else next.delete(id);
+    playCardFlip(eliminated);
     return next;
   });
+  const submitCommunityDeck = async () => {
+    const key = `${deck.id}:${deck.theme}`;
+    if (!deck.id.startsWith('ai-') || submittingCommunity || submittedKeys.has(key)) return;
+    setSubmittingCommunity(true);
+    try {
+      const response = await fetch('/api/community/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: deck.theme, cards: deck.cards, meta: deck.meta })
+      });
+      const data = await response.json() as { ok?: boolean; error?: string };
+      if (!response.ok) throw new Error(data.error || 'Не удалось отправить колоду.');
+      setSubmittedKeys(prev => new Set(prev).add(key));
+      playRoomPing();
+      notify('Колода отправлена на проверку!');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Не удалось отправить колоду.');
+    } finally {
+      setSubmittingCommunity(false);
+    }
+  };
   const copyRoomLink = async () => {
     if (!room) return;
     const link = `${window.location.origin}/?room=${room.code}`;
@@ -322,12 +390,15 @@ export default function App() {
   const visiblePresets = presets.filter(preset => presetCategory === 'Все' || preset.category === presetCategory);
   const visiblePools = pools.filter(pool => presetCategory === 'Все' || pool.category === presetCategory);
   const catalogCount = (category: string) => category === 'Все' ? presets.length + pools.length : presets.filter(item => item.category === category).length + pools.filter(item => item.category === category).length;
+  const currentDeckSubmitKey = `${deck.id}:${deck.theme}`;
+  const canSuggestCommunity = deck.id.startsWith('ai-');
+  const alreadySuggested = submittedKeys.has(currentDeckSubmitKey);
   return <div className="min-h-screen pb-12">
     <header className="sticky top-0 z-30 border-b border-white/[.08] bg-[#0d0f15]/90 backdrop-blur-xl">
       <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-300/10 text-amber-200"><Crown size={19}/></div><div className="min-w-0"><h1 className="truncate text-sm font-bold tracking-wide text-white sm:text-base">{deck.theme}</h1><p className="text-xs text-slate-400">Осталось: <span className="font-semibold text-slate-200">{remaining} / {deck.cards.length}</span></p></div></div>
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">{deckHasImages&&<button type="button" onClick={()=>setImagesVisible(!showImages)} title={showImages?'Скрыть фото':'Показать фото'} aria-label={showImages?'Скрыть фото':'Показать фото'} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/[.06]">{showImages?<Image size={15}/>:<ImageOff size={15}/>}</button>}{deck.poolId&&<button disabled={rollingPool} onClick={()=>void rollPool(deck.poolId!,pools.find(pool=>pool.id===deck.poolId)?.name,deck.cards.length===24?24:16)} className="flex items-center gap-1 rounded-lg border border-emerald-200/20 bg-emerald-300/[.08] px-2.5 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-300/[.14] disabled:opacity-50 sm:gap-1.5"><Shuffle size={14}/><span>{`Новые ${deck.cards.length}`}</span></button>}<button onClick={() => setPickerOpen(true)} className="flex items-center gap-1 rounded-lg bg-violet-300 px-2.5 py-2 text-xs font-bold text-slate-950 hover:bg-violet-200 sm:gap-1.5 sm:px-3 sm:text-sm"><WandSparkles size={14}/><span className="hidden sm:inline">Сменить тему</span><span className="sm:hidden">Тема</span></button><button onClick={() => { setRoomError(''); setRoomOpen(true); }} className={`flex items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-bold sm:gap-1.5 sm:px-3 sm:text-sm ${room?'border-emerald-300/25 bg-emerald-300/10 text-emerald-100':'border-white/10 text-slate-200 hover:bg-white/[.06]'}`}><Users size={14}/>{room?<><span>{room.code}</span><span className="text-emerald-200/70">· {room.players.length}</span></>:'Комната'}</button><button onClick={reset} disabled={!crossed.size} className="flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-2 text-xs font-medium text-slate-300 hover:text-rose-200 disabled:opacity-40 sm:gap-2 sm:px-3 sm:text-sm"><RotateCcw size={14}/><span className="hidden sm:inline">Сбросить поле</span><span className="sm:hidden">Сброс</span></button></div>
+          <div className="flex min-w-0 items-center gap-3"><button type="button" onClick={handleCrownClick} aria-label="Угадай кто?" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-300/10 text-amber-200"><Crown size={19}/></button><div className="min-w-0"><h1 className="truncate text-sm font-bold tracking-wide text-white sm:text-base">{deck.theme}</h1><div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400"><span>Осталось: <span className="font-semibold text-slate-200">{remaining} / {deck.cards.length}</span></span>{canSuggestCommunity&&(alreadySuggested?<span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-200"><Check size={10}/>Отправлено на проверку</span>:<button type="button" disabled={submittingCommunity} onClick={()=>void submitCommunityDeck()} className="inline-flex items-center gap-1 rounded-full border border-violet-300/25 bg-violet-300/10 px-2 py-0.5 text-[10px] font-semibold text-violet-200 hover:bg-violet-300/20 disabled:opacity-50"><Send size={10}/>{submittingCommunity?'Отправляем...':'Предложить в каталог'}</button>)}</div></div></div>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2"><button type="button" onClick={toggleSound} title={soundOn?'Выключить звук':'Включить звук'} aria-label={soundOn?'Выключить звук':'Включить звук'} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/[.06]">{soundOn?<Volume2 size={15}/>:<VolumeX size={15}/>}</button>{deckHasImages&&<button type="button" onClick={()=>setImagesVisible(!showImages)} title={showImages?'Скрыть фото':'Показать фото'} aria-label={showImages?'Скрыть фото':'Показать фото'} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/[.06]">{showImages?<Image size={15}/>:<ImageOff size={15}/>}</button>}{deck.poolId&&<button disabled={rollingPool} onClick={()=>void rollPool(deck.poolId!,pools.find(pool=>pool.id===deck.poolId)?.name,deck.cards.length===24?24:16)} className="flex items-center gap-1 rounded-lg border border-emerald-200/20 bg-emerald-300/[.08] px-2.5 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-300/[.14] disabled:opacity-50 sm:gap-1.5"><Shuffle size={14}/><span>{`Новые ${deck.cards.length}`}</span></button>}<button onClick={() => setPickerOpen(true)} className="flex items-center gap-1 rounded-lg bg-violet-300 px-2.5 py-2 text-xs font-bold text-slate-950 hover:bg-violet-200 sm:gap-1.5 sm:px-3 sm:text-sm"><WandSparkles size={14}/><span className="hidden sm:inline">Сменить тему</span><span className="sm:hidden">Тема</span></button><button onClick={() => { setRoomError(''); setRoomOpen(true); }} className={`flex items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-bold sm:gap-1.5 sm:px-3 sm:text-sm ${room?'border-emerald-300/25 bg-emerald-300/10 text-emerald-100':'border-white/10 text-slate-200 hover:bg-white/[.06]'}`}><Users size={14}/>{room?<><span>{room.code}</span><span className="text-emerald-200/70">· {room.players.length}</span></>:'Комната'}</button><button onClick={reset} disabled={!crossed.size} className="flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-2 text-xs font-medium text-slate-300 hover:text-rose-200 disabled:opacity-40 sm:gap-2 sm:px-3 sm:text-sm"><RotateCcw size={14}/><span className="hidden sm:inline">Сбросить поле</span><span className="sm:hidden">Сброс</span></button></div>
         </div>
         {room&&<div className="mt-2 flex gap-2 overflow-x-auto pb-0.5 text-[10px] sm:text-xs">{opponents.length ? opponents.map(player=><div key={player.id} className="shrink-0 rounded-full border border-white/[.08] bg-white/[.035] px-2.5 py-1 text-slate-300"><span className="font-semibold">{player.name}:</span> {player.remaining} / {room.deck.cards.length} · {player.hasPickedCard?'герой выбран':'выбирает героя'}</div>) : <div className="shrink-0 rounded-full border border-white/[.08] bg-white/[.035] px-2.5 py-1 text-slate-500">Ожидаем соперника...</div>}</div>}
         <div className="mt-3 rounded-xl border border-white/[.07] bg-white/[.035] p-3 sm:flex sm:items-center sm:justify-between sm:gap-4"><div className="flex min-w-0 items-center gap-3"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet-300/10 text-violet-200"><Sparkles size={16}/></div><div className="min-w-0 flex-1"><div className="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Мой персонаж</div>{myCard?<div className="mt-0.5 flex min-w-0 items-center gap-2"><div role="button" tabIndex={0} aria-label={hidden?'Персонаж скрыт':myCard.name} aria-pressed={hidden} onClick={()=>setHidden(!hidden)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setHidden(!hidden);}}} className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md py-1 pr-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">{hidden?<span className="flex items-center gap-2 text-sm font-medium text-slate-400"><EyeOff size={16}/><span>Персонаж скрыт</span></span>:<><span className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor:myCard.accentColor}}/><CardAvatar src={showImages ? myCard.imageUrl : undefined} alt={myCard.name} size="sm" imageStyle={myCard.imageStyle} accentColor={myCard.accentColor} showPlaceholder={showImages}/><span className="truncate text-sm font-semibold text-slate-100">{myCard.name}</span></>}</div><button onClick={()=>setHidden(!hidden)} aria-label={hidden?'Показать персонажа':'Скрыть персонажа'} className="rounded p-1 text-slate-400 hover:bg-white/10 hover:text-white">{hidden?<Eye size={15}/>:<EyeOff size={15}/>}</button></div>:<div className="mt-0.5 text-xs text-slate-400">Выберите героя вручную или случайно</div>}</div></div>
@@ -349,7 +420,8 @@ export default function App() {
 
     {pickerOpen&&<div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!generating&&setPickerOpen(false)}><section role="dialog" aria-modal="true" aria-labelledby="picker-title" onClick={event=>event.stopPropagation()} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-violet-300">Новая партия</p><h2 id="picker-title" className="mt-1 text-xl font-bold text-white">Выберите тему</h2></div><button aria-label="Закрыть" disabled={generating} onClick={()=>setPickerOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-40"><X size={18}/></button></div>
       <section className="rounded-xl border border-violet-200/10 bg-violet-200/[.035] p-4"><div className="mb-4 flex flex-wrap items-center gap-2"><div className="inline-flex rounded-xl border border-white/10 bg-[#0e1016] p-1"><button type="button" disabled={generating} onClick={()=>{setDeckSize(16);localStorage.setItem('guess-who-deck-size','16');}} className={`rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${deckSize===16?'bg-violet-300 text-slate-950':'text-slate-400 hover:text-white'}`}>{'16 \u043a\u0430\u0440\u0442'}</button><button type="button" disabled={generating} onClick={()=>{setDeckSize(24);localStorage.setItem('guess-who-deck-size','24');}} className={`rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${deckSize===24?'bg-violet-300 text-slate-950':'text-slate-400 hover:text-white'}`}>{'24 \u043a\u0430\u0440\u0442\u044b'}</button></div><span className="text-[10px] text-slate-500">{ '\u0414\u043b\u044f \u0418\u0418 \u0438 \u043d\u0430\u0431\u043e\u0440\u043e\u0432 \u00ab\u0411\u0430\u0437\u0430\u00bb' }</span></div><h3 className="text-sm font-bold text-slate-100">Своя тема (ИИ)</h3><form onSubmit={event=>{event.preventDefault();if(!generating)void generate();}} className="mt-3 flex flex-col gap-2 sm:flex-row"><input value={themeInput} onChange={event=>setThemeInput(event.target.value)} disabled={generating} minLength={2} maxLength={80} placeholder="Например: Наруто, Смешарики, Ведьмак, Исторические личности..." className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0e1016] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-violet-300/40 disabled:opacity-50"/><button disabled={generating||themeInput.trim().length<2} className="flex items-center justify-center gap-2 rounded-lg bg-violet-300 px-4 py-2.5 text-sm font-bold text-slate-950 disabled:opacity-50">{generating?<><LoaderCircle size={16} className="animate-spin"/>Собираем...</>:<><Sparkles size={15}/>Сгенерировать</>}</button></form>{deck.id.startsWith('ai-')&&themeInput.trim().toLocaleLowerCase('ru')===deck.theme.toLocaleLowerCase('ru')&&!generating&&<button disabled={generating} onClick={()=>void generate(true)} className="mt-2 text-xs font-semibold text-violet-200">Обновить заново</button>}<div className="mt-3 flex flex-wrap gap-2">{['Ведьмак','Наруто','Властелин колец','Шрек'].map(suggestion=><button key={suggestion} type="button" disabled={generating} onClick={()=>setThemeInput(suggestion)} className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-400 hover:text-violet-100 disabled:opacity-40">{suggestion}</button>)}</div>{generating&&<DeckGeneratingState topic={themeInput} cardCount={deckSize}/>}{generationError&&<p role="alert" className="mt-3 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{generationError}</p>}</section>
-      <section className="mt-5"><h3 className="mb-3 text-sm font-bold text-slate-100">{ '\u0413\u043e\u0442\u043e\u0432\u044b\u0435 \u043d\u0430\u0431\u043e\u0440\u044b' }</h3><div className="mb-3 flex gap-2 overflow-x-auto pb-1">{['\u0412\u0441\u0435',...catalogCategories].map(category=><button key={category} type="button" onClick={()=>setPresetCategory(category)} className={'shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors '+(presetCategory===category?'border-violet-200/40 bg-violet-200/10 text-violet-100':'border-white/10 text-slate-400 hover:text-white')}>{category}<span className="ml-1 text-slate-500">({catalogCount(category)})</span></button>)}</div><div className="grid max-h-[42vh] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">{visiblePools.map(pool=><button key={pool.id} disabled={rollingPool} onClick={()=>void rollPool(pool.id,pool.name,deckSize)} className="rounded-xl border border-emerald-200/15 bg-gradient-to-br from-violet-300/[.08] to-emerald-300/[.035] p-3 text-left transition hover:border-emerald-200/30 disabled:opacity-60"><div className="flex items-start justify-between gap-2"><span className="text-sm font-bold text-white">{pool.name}</span><span className="shrink-0 rounded-full bg-emerald-200/10 px-2 py-1 text-[9px] font-semibold text-emerald-100">{ '\u0411\u0430\u0437\u0430' } {'\u00b7'} {pool.totalCards} { '\u0448\u0442.' }</span></div><span className="mt-2 block text-[11px] text-slate-400">{pool.description}</span><span className="mt-2 block line-clamp-2 text-[10px] text-slate-500">{pool.sampleNames.join('\u00b7')}</span><span className="mt-3 flex items-center gap-1.5 text-[10px] font-bold text-violet-200"><Shuffle size={12}/>{rollingPool?'\u0421\u043e\u0431\u0438\u0440\u0430\u0435\u043c...':'\u0421\u043b\u0443\u0447\u0430\u0439\u043d\u044b\u0435 '+deckSize}</span></button>)}{visiblePresets.map(preset=><button key={preset.id} onClick={()=>activateDeck(preset)} className="rounded-xl border border-white/[.08] bg-white/[.025] p-3 text-left hover:border-violet-200/25"><span className="block text-sm font-bold text-white">{preset.theme}</span><span className="mt-1 block text-[11px] text-slate-500">{preset.cards.length} { '\u043f\u0435\u0440\u0441\u043e\u043d\u0430\u0436\u0435\u0439' }</span><span className="mt-2 block line-clamp-2 text-[10px] text-slate-400">{preset.cards.slice(0,3).map(card=>card.name).join('\u00b7')}</span></button>)}</div></section>{recentDecks.length>0&&<section className="mt-5"><h3 className="mb-3 text-sm font-bold text-slate-100">Недавние колоды</h3><div className="flex flex-wrap gap-2">{recentDecks.map(recent=><button key={recent.id+recent.theme} onClick={()=>activateDeck(recent)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:text-white">{recent.theme} <span className="text-slate-500">· {recent.cards.length}</span></button>)}</div></section>}</section></div>}
+      <section className="mt-5"><h3 className="mb-3 text-sm font-bold text-slate-100">{ '\u0413\u043e\u0442\u043e\u0432\u044b\u0435 \u043d\u0430\u0431\u043e\u0440\u044b' }</h3><div className="mb-3 flex gap-2 overflow-x-auto pb-1">{['\u0412\u0441\u0435',...catalogCategories].map(category=><button key={category} type="button" onClick={()=>setPresetCategory(category)} className={'shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors '+(presetCategory===category?'border-violet-200/40 bg-violet-200/10 text-violet-100':'border-white/10 text-slate-400 hover:text-white')}>{category}<span className="ml-1 text-slate-500">({catalogCount(category)})</span></button>)}</div><div className="grid max-h-[42vh] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">{visiblePools.map(pool=><button key={pool.id} disabled={rollingPool} onClick={()=>void rollPool(pool.id,pool.name,deckSize)} className="rounded-xl border border-emerald-200/15 bg-gradient-to-br from-violet-300/[.08] to-emerald-300/[.035] p-3 text-left transition hover:border-emerald-200/30 disabled:opacity-60"><div className="flex items-start justify-between gap-2"><span className="text-sm font-bold text-white">{pool.name}</span><span className="shrink-0 rounded-full bg-emerald-200/10 px-2 py-1 text-[9px] font-semibold text-emerald-100">{ '\u0411\u0430\u0437\u0430' } {'\u00b7'} {pool.totalCards} { '\u0448\u0442.' }</span></div><span className="mt-2 block text-[11px] text-slate-400">{pool.description}</span><span className="mt-2 block line-clamp-2 text-[10px] text-slate-500">{pool.sampleNames.join('\u00b7')}</span><span className="mt-3 flex items-center gap-1.5 text-[10px] font-bold text-violet-200"><Shuffle size={12}/>{rollingPool?'\u0421\u043e\u0431\u0438\u0440\u0430\u0435\u043c...':'\u0421\u043b\u0443\u0447\u0430\u0439\u043d\u044b\u0435 '+deckSize}</span></button>)}{visiblePresets.map(preset=><button key={preset.id} onClick={()=>activateDeck(preset)} className="rounded-xl border border-white/[.08] bg-white/[.025] p-3 text-left hover:border-violet-200/25"><span className="block text-sm font-bold text-white">{preset.theme}</span><span className="mt-1 block text-[11px] text-slate-500">{preset.cards.length} { '\u043f\u0435\u0440\u0441\u043e\u043d\u0430\u0436\u0435\u0439' }</span><span className="mt-2 block line-clamp-2 text-[10px] text-slate-400">{preset.cards.slice(0,3).map(card=>card.name).join('\u00b7')}</span></button>)}</div></section>{communityDecks.length>0&&<section className="mt-5"><div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-slate-100">Разное</h3><span className="text-[10px] text-slate-500">Наборы игроков · {communityDecks.length}</span></div><div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">{communityDecks.map(item=><button key={item.id} onClick={()=>activateDeck({id:`community-${item.id}`,theme:item.title,category:'Разное',meta:item.meta,cards:item.cards})} className="rounded-xl border border-amber-200/15 bg-white/[.025] p-3 text-left transition hover:border-amber-200/35"><div className="flex items-start justify-between gap-2"><span className="line-clamp-1 text-sm font-bold text-white">{item.title}</span><span className="shrink-0 rounded-full bg-amber-200/10 px-2 py-0.5 text-[9px] font-semibold text-amber-100">{item.cardCount} карт</span></div><div className="mt-2.5 flex items-center gap-1.5">{item.cards.slice(0,4).map(card=><CardAvatar key={card.id} src={card.imageUrl} alt={card.name} size="sm" imageStyle={card.imageStyle} accentColor={card.accentColor} showPlaceholder/>)}</div></button>)}</div></section>}{recentDecks.length>0&&<section className="mt-5"><h3 className="mb-3 text-sm font-bold text-slate-100">Недавние колоды</h3><div className="flex flex-wrap gap-2">{recentDecks.map(recent=><button key={recent.id+recent.theme} onClick={()=>activateDeck(recent)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:text-white">{recent.theme} <span className="text-slate-500">· {recent.cards.length}</span></button>)}</div></section>}</section></div>}
+    <AdminModal open={adminOpen} onClose={()=>setAdminOpen(false)} activeDeck={deck} onCommunityUpdated={refreshCommunityDecks}/>
 
     {details&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!replacingCard&&setDetails(null)}><section role="dialog" aria-modal="true" aria-labelledby="dossier-title" onClick={event=>event.stopPropagation()} className="w-full max-w-lg rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div className="flex items-start gap-3"><div className="mt-1 h-10 w-1 rounded-full" style={{backgroundColor:details.accentColor}}/><CardAvatar src={showImages ? details.imageUrl : undefined} alt={details.name} size="lg" imageStyle={details.imageStyle} accentColor={details.accentColor} showPlaceholder={showImages}/><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">Досье персонажа</p><h2 id="dossier-title" className="mt-1 text-xl font-bold text-white">{details.name}</h2><p className="mt-1 text-xs text-slate-400">{details.tagline}</p></div></div><button aria-label="Закрыть" disabled={replacingCard} onClick={()=>setDetails(null)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-40"><X size={18}/></button></div><p className="text-sm leading-relaxed text-slate-300">{details.dossier.summary}</p><div className="mt-5"><h3 className="mb-2 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Факты</h3><ul className="space-y-2">{details.dossier.facts.map(fact=><li key={fact} className="flex gap-2 text-sm leading-relaxed text-slate-300"><span className="mt-2 h-1 w-1 shrink-0 rounded-full" style={{backgroundColor:details.accentColor}}/>{fact}</li>)}</ul></div><button disabled={replacingCard} onClick={()=>selectCard(details)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Check size={16}/>Выбрать своим персонажем</button><button disabled={replacingCard} onClick={()=>void replaceCard()} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-violet-200/25 hover:text-white disabled:opacity-50">{replacingCard?<><RefreshCw size={15} className="animate-spin"/>Подбираем замену...</>:<><RefreshCw size={15}/>{deck.poolId?'Заменить карточку из базы':'Заменить карточку (ИИ)'}</>}</button>{replacementError&&<p role="alert" className="mt-2 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{replacementError}</p>}</section></div>}
     {notice&&<div role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-white/10 bg-[#20232d] px-4 py-2 text-sm text-slate-200">{notice}<button onClick={()=>setNotice('')} className="ml-3 text-slate-400">×</button></div>}
