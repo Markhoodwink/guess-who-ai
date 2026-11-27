@@ -19,7 +19,7 @@ type Candidate = {
 const cooldownUntil = new Map<string, number>();
 const factionPalette = ['#60A5FA', '#F59E0B', '#F87171', '#34D399', '#A78BFA', '#2DD4BF', '#FB923C', '#F472B8'];
 const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
-const placeholderTags = new Set(['неприменимо', 'нет', 'нд', 'неизвестно', 'другое']);
+const placeholderTags = new Set(['неприменимо', 'не применимо', 'нет', 'нд', 'н/д', 'неизвестно', 'другое']);
 const canonScopeRule = 'Строго запрещены кроссоверы, камео и гостевые персонажи из других игр, фильмов или вселенных — только оригинальные каноничные персонажи указанной темы.';
 const distinctNamesRule = 'Не повторяй одного персонажа под коротким и полным именами (например, «Зурин» и «Иван Зурин»), в клонированных или альтернативных вариантах в скобках («Джессика» и «Джессика (инопланетная)») или под тавтологичными именами («Константин Костя»).';
 const slug = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 48) || 'personazh';
@@ -126,6 +126,44 @@ export function applyDeckColors(cards: CharacterCard[]): CharacterCard[] {
   return cards.map(card => ({ ...card, accentColor: colors.get(normalize(card.tags[colorIndex] || '')) || factionPalette[0] }));
 }
 
+function sanitizeTagline(rawTagline: unknown, tags: string[]): string {
+  const raw = typeof rawTagline === 'string' ? rawTagline : '';
+  const cleaned = raw
+    .replace(/\s+/gu, ' ')
+    .replace(/^[\s.,;:!?«»"'—–-]+|[\s.,;:!?«»"'—–-]+$/gu, '')
+    .trim();
+  if (!cleaned) return tags.slice(0, 2).join(', ');
+  const words = cleaned.split(/\s+/u).filter(Boolean);
+  let result = words.length > 6 || cleaned.length > 56 ? words.slice(0, 5).join(' ') : cleaned;
+  while (result.length > 56 && result.includes(' ')) {
+    result = result.slice(0, result.lastIndexOf(' ')).trim();
+  }
+  return result.length > 56 ? result.slice(0, 56).trim() : result;
+}
+
+function normalizeCardTags(rawTags: unknown, cardName: string): { tags: string[]; hasFiller: boolean } {
+  if (!Array.isArray(rawTags)) throw new DeckQualityError(`В карточке «${cardName}» отсутствуют теги.`);
+  const seen = new Set<string>();
+  const validRussian: string[] = [];
+  for (const raw of rawTags) {
+    if (!nonEmpty(raw)) continue;
+    const tag = raw.trim().replace(/\p{L}/u, letter => letter.toLocaleUpperCase('ru'));
+    if (!/\p{Script=Cyrillic}/u.test(tag)) continue;
+    const key = normalize(tag);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    validRussian.push(tag);
+  }
+  const nonFiller = validRussian.filter(tag => !placeholderTags.has(normalize(tag)));
+  if (nonFiller.length >= 2) {
+    return { tags: nonFiller.slice(0, 3), hasFiller: false };
+  }
+  if (validRussian.length < 2) {
+    throw new DeckQualityError(`В карточке «${cardName}» должно быть минимум два разных русских тега.`);
+  }
+  return { tags: validRussian.slice(0, 3), hasFiller: true };
+}
+
 function parseDeck(content: string, theme: string, targetCount: 16 | 24): Deck {
   const cleaned = content.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```(?:json)?\s*/gi, '').replace(/```/g, '').trim();
   const start = cleaned.indexOf('{');
@@ -141,7 +179,7 @@ function parseDeck(content: string, theme: string, targetCount: 16 | 24): Deck {
   for (const [index, raw] of ((parsed as { cards: unknown[] }).cards).entries()) {
     if (!raw || typeof raw !== 'object') throw new DeckQualityError(`Карточка ${index + 1} заполнена неверно.`);
     const item = raw as Record<string, unknown>;
-    if (!nonEmpty(item.name) || !nonEmpty(item.tagline)) throw new DeckQualityError(`В карточке ${index + 1} нет имени или якоря.`);
+    if (!nonEmpty(item.name)) throw new DeckQualityError(`В карточке ${index + 1} нет имени.`);
     const name = item.name.replace(/\s+\([A-Za-z][A-Za-z0-9\s.'’\-]*\)\s*$/u, '').trim();
     const duplicateIndex = unique.findIndex(card => isDuplicateCharacterName(name, [card.name]));
     if (duplicateIndex >= 0) {
@@ -157,17 +195,17 @@ function parseDeck(content: string, theme: string, targetCount: 16 | 24): Deck {
   }
   if (unique.length < targetCount) throw new DeckQualityError(`Модель вернула ${unique.length} из ${targetCount} уникальных карточек.`);
 
+  let fillerCardCount = 0;
   const normalized = unique.slice(0, targetCount).map(({ item, name }) => {
-    if (!Array.isArray(item.tags) || item.tags.length !== 3 || !item.tags.every(nonEmpty)) throw new DeckQualityError(`В карточке «${name}» должно быть ровно три тега.`);
-    const tags = item.tags.map(tag => (tag as string).trim().replace(/\p{L}/u, letter => letter.toLocaleUpperCase('ru')));
-    if (tags.some(tag => !/\p{Script=Cyrillic}/u.test(tag)) || new Set(tags.map(normalize)).size !== 3) throw new DeckQualityError(`Теги карточки «${name}» должны быть тремя разными русскими признаками.`);
-    if (tags.some(tag => placeholderTags.has(normalize(tag)))) throw new DeckQualityError(`Карточка «${name}» содержит пустой тег-заглушку.`);
+    const { tags, hasFiller } = normalizeCardTags(item.tags, name);
+    if (hasFiller) fillerCardCount += 1;
     const enName = typeof item.enName === 'string' ? item.enName.trim() : '';
-    const tagline = (item.tagline as string).trim();
-    const wordCount = tagline.split(/\s+/u).length;
-    if (wordCount < 2 || wordCount > 4) throw new DeckQualityError(`Якорь карточки «${name}» должен состоять из двух–четырёх слов.`);
+    const tagline = sanitizeTagline(item.tagline, tags);
     return { name, enName, tagline, tags };
   });
+  if (fillerCardCount > Math.floor(normalized.length / 2)) {
+    throw new DeckQualityError('Большинство карточек содержит пустые теги-заглушки.');
+  }
 
   const groupCounts = new Map<string, number>();
   for (const card of normalized) {
@@ -238,21 +276,20 @@ function parseSingleCard(content: string, theme: string, existingNames: string[]
   catch { throw new DeckQualityError('Модель вернула некорректный JSON карточки.'); }
   if (!parsed || typeof parsed !== 'object') throw new DeckQualityError('Модель вернула неверную карточку.');
   const item = parsed as Record<string, unknown>;
-  if (!nonEmpty(item.name) || !nonEmpty(item.tagline) || !Array.isArray(item.tags)) throw new DeckQualityError('Карточка заполнена не полностью.');
+  if (!nonEmpty(item.name) || !Array.isArray(item.tags)) throw new DeckQualityError('Карточка заполнена не полностью.');
   const name = item.name.replace(/\s+\([A-Za-z][A-Za-z0-9\s.'’\-]*\)\s*$/u, '').trim();
   if (isDuplicateCharacterName(name, [...existingNames, rejectedName])) throw new DeckQualityError('Модель повторила уже существующего персонажа.');
-  if (item.tags.length !== 3 || !item.tags.every(nonEmpty)) throw new DeckQualityError('У новой карточки должно быть ровно три тега.');
-  const tags = item.tags.map(tag => (tag as string).trim().replace(/\p{L}/u, letter => letter.toLocaleUpperCase('ru')));
-  if (tags.some(tag => !/\p{Script=Cyrillic}/u.test(tag)) || new Set(tags.map(normalize)).size !== 3) throw new DeckQualityError('Теги новой карточки должны быть тремя разными русскими признаками.');
-  if (tags.some(tag => placeholderTags.has(normalize(tag)))) throw new DeckQualityError('Новая карточка содержит пустой тег-заглушку.');
-  const tagline = item.tagline.trim();
+  const { tags, hasFiller } = normalizeCardTags(item.tags, name);
+  if (hasFiller) throw new DeckQualityError('Новая карточка содержит пустой тег-заглушку.');
+  let tagline = sanitizeTagline(item.tagline, tags);
+  if (normalizePhraseForTagline(tagline) === normalizePhraseForTagline(name)) {
+    tagline = tags.slice(0, 2).join(', ');
+  }
   const enName = typeof item.enName === 'string' ? item.enName.trim() : '';
   const allText = [name, tagline, ...tags].join(' ');
   const cyrillicCount = allText.match(/\p{Script=Cyrillic}/gu)?.length || 0;
   const letterCount = allText.match(/\p{L}/gu)?.length || 0;
   if (letterCount > 0 && cyrillicCount / letterCount < 0.65) throw new DeckQualityError('В карточке слишком много текста не на русском языке.');
-  const wordCount = tagline.split(/\s+/u).length;
-  if (wordCount < 2 || wordCount > 4 || normalizePhraseForTagline(tagline) === normalizePhraseForTagline(name)) throw new DeckQualityError('Якорь новой карточки не даёт отличительной подсказки.');
   return { id: `ai-${slug(name)}`, name, ...(enName ? { enName } : {}), tagline, accentColor: factionPalette[0], tags, dossier: { summary: tagline, facts: [] } };
 }
 
@@ -368,8 +405,8 @@ async function runCascade<T>(theme: string, system: string, user: string, schema
 
   const now = Date.now();
   const active = candidates.filter(candidate => (cooldownUntil.get(`${candidate.provider}:${candidate.model}`) || 0) <= now);
-  const soonestCooldown = [...candidates].sort((a, b) => (cooldownUntil.get(`${a.provider}:${a.model}`) || 0) - (cooldownUntil.get(`${b.provider}:${b.model}`) || 0))[0];
-  const ordered = active.length ? active : soonestCooldown ? [soonestCooldown] : [];
+  const byCooldown = [...candidates].sort((a, b) => (cooldownUntil.get(`${a.provider}:${a.model}`) || 0) - (cooldownUntil.get(`${b.provider}:${b.model}`) || 0));
+  const ordered = active.length ? active : byCooldown;
   let allRateLimited = true;
   let lastRateLimitMs = 30_000;
 
