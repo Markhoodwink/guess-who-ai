@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { presetDecks } from '../src/data/presetDecks.js';
@@ -13,6 +13,7 @@ type QueueItem = { id: string; category: string; theme: string; card: CharacterC
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const serverDir = path.resolve(scriptDir, '..');
 const catalogPath = path.join(serverDir, 'src/data/catalogPortraits.json');
+const clientPublicDir = path.resolve(serverDir, '../client/public');
 const manualPath = path.join(serverDir, 'src/data/manualPortraits.json');
 const legacyPath = path.join(serverDir, 'src/data/presets/presetPortraits.json');
 const userAgent = 'GuessWhoGame/1.0 (https://who.mark-kun.ru)';
@@ -217,6 +218,15 @@ async function wikidataExactPortrait(name: string): Promise<string | null> {
 }
 
 async function verifyImage(url: string): Promise<boolean> {
+  if (url.startsWith('/portraits/')) {
+    try {
+      const decodedPath = decodeURIComponent(url.split(/[?#]/u, 1)[0] || '');
+      const localFile = path.resolve(clientPublicDir, `.${decodedPath}`);
+      const relativePath = path.relative(clientPublicDir, localFile);
+      if (!relativePath || relativePath.startsWith('..') || path.isAbsolute(relativePath)) return false;
+      return (await stat(localFile)).isFile();
+    } catch { return false; }
+  }
   const officialRickCharacterImage = /^https?:\/\/rickandmortyapi\.com\/api\/character\/avatar\/\d+\.jpe?g(?:[?#]|$)/i.test(url);
   if (!/^https?:\/\//i.test(url) || !officialRickCharacterImage && badImage.test(decodeURIComponent(url))) return false;
   try {

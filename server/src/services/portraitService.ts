@@ -133,8 +133,11 @@ export function applyCatalogPortraits(containerId: string, cards: CharacterCard[
     if (card.imageUrl) return card;
     const keys = [catalogKeyFor(containerId, card.name)];
     if (containerId.trim().toLocaleLowerCase('en-US') === 'all-musicians') keys.push(catalogKeyFor('us-rap', card.name), catalogKeyFor('ru-rap', card.name));
-    const manualUrl = keys.map(key => manual[key]).find((value): value is string => Boolean(value && (/^https:\/\//i.test(value) || value.startsWith('/portraits/')) && validPortrait(value)));
-    const imageUrl = manualUrl || keys.map(key => catalog[key]).find((value): value is string => Boolean(value && validPortrait(value)));
+    const isLocalPortrait = (value: string | undefined): value is string => Boolean(value && /^\/portraits\/[a-z0-9/_-]+\.(?:avif|gif|jpe?g|png|webp)$/i.test(value) && validPortrait(value));
+    const localUrl = keys.map(key => manual[key] || catalog[key]).find(isLocalPortrait);
+    const manualUrl = keys.map(key => manual[key]).find((value): value is string => Boolean(value && (/^https:\/\//i.test(value) || isLocalPortrait(value)) && validPortrait(value)));
+    const catalogUrl = keys.map(key => catalog[key]).find((value): value is string => Boolean(value && validPortrait(value)));
+    const imageUrl = localUrl || manualUrl || catalogUrl;
     return imageUrl ? { ...card, imageUrl, imageStyle: 'portrait' } : card;
   });
 }
