@@ -64,13 +64,19 @@ function getCandidates(): Candidate[] {
   const candidates: Candidate[] = [];
   const customBaseUrl = process.env.CUSTOM_AI_BASE_URL?.trim().replace(/\/+$/u, '');
   const customApiKey = process.env.CUSTOM_AI_API_KEY?.trim();
+  const allowExternalFallback = process.env.ALLOW_EXTERNAL_FALLBACK?.trim().toLowerCase() === 'true';
+
   if (customBaseUrl && customApiKey) {
     const endpoint = /\/chat\/completions$/iu.test(customBaseUrl) ? customBaseUrl : `${customBaseUrl}/chat/completions`;
     const configuredReasoning = process.env.CUSTOM_AI_REASONING_EFFORT === undefined ? 'none' : process.env.CUSTOM_AI_REASONING_EFFORT.trim().toLowerCase();
     const reasoningEffort = configuredReasoning && configuredReasoning !== 'off' ? configuredReasoning : undefined;
-    for (const model of commaList(process.env.CUSTOM_AI_MODELS, ['deepseek-v4.1-flash-1017', 'gpt-6-luna'])) {
+    const customDefault = process.env.CUSTOM_AI_MODEL?.trim() ? [process.env.CUSTOM_AI_MODEL.trim()] : ['deepseek-v4.1-flash-1017', 'gpt-6-luna'];
+    for (const model of commaList(process.env.CUSTOM_AI_MODELS, customDefault)) {
       candidates.push({ provider: 'custom', model, apiKey: customApiKey, endpoint, tokenField: 'max_tokens', tokenLimit: 6500, temperature: 0.3, ...(reasoningEffort ? { reasoningEffort } : {}) });
     }
+  }
+  if (customApiKey && !allowExternalFallback) {
+    return candidates;
   }
 
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
@@ -149,8 +155,7 @@ function parseDeck(content: string, theme: string, targetCount: 16 | 24): Deck {
     }
     unique.push({ item, name });
   }
-  const minimumCount = targetCount === 24 ? 18 : 12;
-  if (unique.length < minimumCount) throw new DeckQualityError(`После удаления повторов в колоде осталось меньше ${minimumCount} персонажей.`);
+  if (unique.length < targetCount) throw new DeckQualityError(`Модель вернула ${unique.length} из ${targetCount} уникальных карточек.`);
 
   const normalized = unique.slice(0, targetCount).map(({ item, name }) => {
     if (!Array.isArray(item.tags) || item.tags.length !== 3 || !item.tags.every(nonEmpty)) throw new DeckQualityError(`В карточке «${name}» должно быть ровно три тега.`);
@@ -368,23 +373,31 @@ async function runCascade<T>(theme: string, system: string, user: string, schema
   let allRateLimited = true;
   let lastRateLimitMs = 30_000;
 
-  for (const candidate of ordered) {
+  for (const [candidateIndex, candidate] of ordered.entries()) {
     const key = `${candidate.provider}:${candidate.model}`;
-    try {
-      const response = await requestCandidate({ ...candidate, tokenLimit: tokenLimit(candidate) }, system, user, schemaName, schema, timeoutMs);
-      let result: T;
-      try { result = parse(response.content); }
-      catch (error) {
-        const message = error instanceof Error ? error.message : 'Ответ колоды не прошёл проверку.';
-        failureLog(candidate, 'проверка', null, message);
-        throw error instanceof DeckQualityError ? error : new DeckQualityError(message);
+    const maxAttempts = candidateIndex === 0 && candidate.provider === 'custom' ? 2 : 1;
+    for (let attemptIndex = 0; attemptIndex < maxAttempts; attemptIndex += 1) {
+      try {
+        const response = await requestCandidate({ ...candidate, tokenLimit: tokenLimit(candidate) }, system, user, schemaName, schema, timeoutMs);
+        let result: T;
+        try { result = parse(response.content); }
+        catch (error) {
+          const message = error instanceof Error ? error.message : 'Ответ колоды не прошёл проверку.';
+          failureLog(candidate, 'проверка', null, message);
+          throw error instanceof DeckQualityError ? error : new DeckQualityError(message);
+        }
+        cooldownUntil.delete(key);
+        return { result, provider: candidate.provider, model: candidate.model, usage: response.usage };
+      } catch (error) {
+        const status = typeof error === 'object' && error && 'status' in error ? Number(error.status) : 0;
+        if (status !== 429) allRateLimited = false;
+        else lastRateLimitMs = Math.max(1, (cooldownUntil.get(key) || Date.now() + 30_000) - Date.now());
+        if (status === 429 || [401, 402, 403, 404].includes(status)) break;
+        if (attemptIndex + 1 < maxAttempts) {
+          cooldownUntil.delete(key);
+          console.warn(`[AI] Повторный запрос к первой модели ${candidate.provider} / ${candidate.model} после сбоя.`);
+        }
       }
-      cooldownUntil.delete(key);
-      return { result, provider: candidate.provider, model: candidate.model, usage: response.usage };
-    } catch (error) {
-      const status = typeof error === 'object' && error && 'status' in error ? Number(error.status) : 0;
-      if (status !== 429) allRateLimited = false;
-      else lastRateLimitMs = Math.max(1, (cooldownUntil.get(key) || Date.now() + 30_000) - Date.now());
     }
   }
 

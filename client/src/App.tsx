@@ -63,10 +63,12 @@ export default function App() {
     setRoom(next);
     if (!previous) {
       setDeck(next.deck); setCrossed(new Set()); setMyCard(null); setHidden(false);
+      if (next.deck.cards.some(card => Boolean(card.imageUrl))) setImagesVisible(true);
       return;
     }
     if (previous.roundId !== next.roundId) {
       setDeck(next.deck); setCrossed(new Set()); setMyCard(null); setHidden(false);
+      if (next.deck.cards.some(card => Boolean(card.imageUrl))) setImagesVisible(true);
       if (previous.deck.id !== next.deck.id || previous.deck.theme !== next.deck.theme) notify(`Новая тема в комнате: «${next.deck.theme}»`);
       else notify('Начат новый раунд');
       return;
@@ -204,6 +206,7 @@ export default function App() {
   const activateDeck = (next: Deck, message = `Колода «${next.theme}» готова`) => {
     setDeck(next); setCrossed(new Set()); setMyCard(null); setHidden(false);
     setDetails(null); setSelectOpen(false); setPickerOpen(false); setGenerationError('');
+    if (next.cards.some(card => Boolean(card.imageUrl))) setImagesVisible(true);
     notify(message);
     const current = roomRef.current;
     if (current) void requestRoomEvent('room:setDeck', { code: current.code, deck: next }).then(result => {

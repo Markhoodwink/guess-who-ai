@@ -1,11 +1,15 @@
 import { readFileSync } from 'node:fs';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { presetDecks } from '../data/presetDecks.js';
 import { clashRoyalePool } from '../data/pools/clashRoyalePool.js';
 import { dota2HeroesPool } from '../data/pools/dota2HeroesPool.js';
 import { dota2ItemsPool } from '../data/pools/dota2ItemsPool.js';
+import { wrapProxyImageUrl } from './imageProxy.js';
 import type { CharacterCard, Deck } from '../types.js';
 
 type PortraitMeta = NonNullable<Deck['meta']>;
@@ -26,8 +30,26 @@ type WikiRequest = { index: number; title: string; card: CharacterCard };
 const serviceDir = new URL('.', import.meta.url);
 const catalogPath = fileURLToPath(new URL('../data/catalogPortraits.json', serviceDir));
 const manualPath = fileURLToPath(new URL('../data/manualPortraits.json', serviceDir));
+const aiCachePath = fileURLToPath(new URL('../../data/ai-portrait-cache.json', serviceDir));
+const aiCacheDir = path.dirname(aiCachePath);
 const cache = new Map<string, CachedPortrait>();
+let cacheSaveQueue = Promise.resolve();
 const execFileAsync = promisify(execFile);
+
+try {
+  const stored = JSON.parse(await readFile(aiCachePath, 'utf8')) as Record<string, CachedPortrait>;
+  const now = Date.now();
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+    for (const [key, entry] of Object.entries(stored)) {
+      if (entry && entry.match && typeof entry.match.url === 'string' && entry.expiresAt > now) {
+        cache.set(key, entry);
+      }
+    }
+    while (cache.size > 1000) cache.delete(cache.keys().next().value as string);
+  }
+} catch {
+  // Отсутствующий или повреждённый кэш не мешает запуску.
+}
 const blockedHosts = ['dzcdn.net', 'deezer.com', 'yt3.googleusercontent.com'];
 const nonPortraitFile = /(?:collage|poster|logo|flag|map|icon|stub|diagram|coat[_ -]?of[_ -]?arms|emblem|cat[_ -]?poster|placeholder|wiki-wordmark)/iu;
 const genericSearchTokens = new Set(['кошка', 'кошки', 'кот', 'коты', 'порода', 'породы', 'вид', 'виды', 'спорт', 'спорта', 'спортивный', 'футбол', 'футбола', 'игра', 'игры', 'команда', 'страна', 'страны', 'человек', 'люди', 'cat', 'cats', 'breed', 'breeds', 'sport', 'sports', 'football', 'game', 'games', 'country', 'person', 'people']);
@@ -58,7 +80,7 @@ function isBlocked(url: string | undefined): boolean {
 }
 
 function usableImageUrl(url: string | null | undefined): url is string {
-  return Boolean(url && (/^https?:\/\//iu.test(url) || /^\/portraits\/[a-z0-9/_-]+\.(?:avif|gif|jpe?g|png|webp)$/iu.test(url)) && !isBlocked(url));
+  return Boolean(url && (/^https?:\/\//iu.test(url) || /^\/portraits\/[a-z0-9/_-]+\.(?:avif|gif|jpe?g|png|webp)$/iu.test(url) || /^\/api\/img\?u=/iu.test(url)) && !isBlocked(url));
 }
 
 type LocalPortrait = { url: string; imageStyle?: CharacterCard['imageStyle'] };
@@ -110,7 +132,23 @@ function cachedPortrait(key: string): PortraitMatch | null | undefined {
 }
 
 function saveCache(key: string, match: PortraitMatch | null): void {
-  cache.set(key, { match, expiresAt: Date.now() + (match ? 7 * 24 * 60 * 60_000 : 30 * 60_000) });
+  const entry: CachedPortrait = { match, expiresAt: Date.now() + (match ? 7 * 24 * 60 * 60_000 : 30 * 60_000) };
+  cache.delete(key);
+  cache.set(key, entry);
+  while (cache.size > 1000) cache.delete(cache.keys().next().value as string);
+  if (!match) return;
+  const persisted = Object.fromEntries([...cache.entries()].filter(([, value]) => value.match !== null));
+  const snapshot = JSON.stringify(persisted);
+  cacheSaveQueue = cacheSaveQueue.then(async () => {
+    try {
+      await mkdir(aiCacheDir, { recursive: true });
+      const tmp = `${aiCachePath}.${randomUUID()}.tmp`;
+      await writeFile(tmp, snapshot, 'utf8');
+      await rename(tmp, aiCachePath);
+    } catch {
+      // Игнорируем сбой записи фонового кэша портретов.
+    }
+  });
 }
 
 async function fetchJson(url: string, signal: AbortSignal, init?: RequestInit): Promise<unknown> {
@@ -168,9 +206,18 @@ function isRejectedRealWorldPage(page: WikiPage): boolean {
   return Boolean((desc && rejectedDescriptionRe.test(desc)) || (extract && rejectedExtractRe.test(extract)));
 }
 
+const rejectedOtherMediaRe = /(?<![\p{L}\p{N}])(?:фильм[\p{L}\p{N}]*|кинолент[\p{L}\p{N}]*|телесериал[\p{L}\p{N}]*|мультфильм[\p{L}\p{N}]*|музыкальн[\p{L}\p{N}]* (?:альбом|групп)|альбом[\p{L}\p{N}]*|песн[\p{L}\p{N}]*|сингл[\p{L}\p{N}]*|баскетболист[\p{L}\p{N}]*|basketball player|nba|feature film|animated film|television series|studio album|debut album|song by|single by|rock band|pop band)(?![\p{L}\p{N}])/iu;
+const mediaOrSportThemeRe = /(?:фильм|кино|сериал|музык|песн|альбом|спорт|баскетбол|футбол|хоккей|теннис|film|movie|cinema|series|music|song|album|sport|basketball|football|soccer)/iu;
+
+function isRejectedOtherHomonym(page: WikiPage, context: WikiContext): boolean {
+  if (mediaOrSportThemeRe.test(`${context.theme} ${context.enTheme}`)) return false;
+  const combined = normalizeText([page.description, page.extract].filter(Boolean).join(' '));
+  return Boolean(combined && rejectedOtherMediaRe.test(combined));
+}
+
 function pageMatch(page: WikiPage, exactTitles: string[], card: CharacterCard, context?: WikiContext): PortraitMatch | null {
   if (page.pageprops?.disambiguation !== undefined || !page.title) return null;
-  if (context && fictionalKinds.has(context.kind) && /^(?:list of|список)\b/iu.test(page.title)) return null;
+  if (context && (fictionalKinds.has(context.kind) || context.kind === 'other') && /^(?:list of|список)\b/iu.test(page.title)) return null;
   const exactTitle = exactTitles.some(title => normalize(title) === normalize(page.title!));
   if (!exactTitle && !hasNameTokenOverlap(page.title, card)) return null;
   const source = page.thumbnail?.source;
@@ -179,6 +226,8 @@ function pageMatch(page: WikiPage, exactTitles: string[], card: CharacterCard, c
     if (isRejectedRealWorldPage(page)) return null;
     const combined = [page.title, page.description, page.extract].filter(Boolean).join(' ');
     if (!hasThemeOverlap(combined, context.theme, context.enTheme) && !hasFictionalMarker(combined)) return null;
+  } else if (context && context.kind === 'other' && isRejectedOtherHomonym(page, context)) {
+    return null;
   }
   return { url: source, exactTitle };
 }
@@ -200,7 +249,7 @@ function mapTitleAliases(data: Record<string, unknown>): Map<string, string> {
 
 async function wikipediaBatch(language: 'ru' | 'en', requests: WikiRequest[], signal: AbortSignal, context?: WikiContext): Promise<Map<number, PortraitMatch>> {
   const matches = new Map<number, PortraitMatch>();
-  const needsContext = Boolean(context && fictionalKinds.has(context.kind));
+  const needsContext = Boolean(context && (fictionalKinds.has(context.kind) || context.kind === 'other'));
   const batchSize = needsContext ? 20 : 25;
   for (let start = 0; start < requests.length; start += batchSize) {
     const batch = requests.slice(start, start + batchSize);
@@ -242,8 +291,9 @@ async function wikipediaBatch(language: 'ru' | 'en', requests: WikiRequest[], si
 async function wikipediaSearch(language: 'ru' | 'en', request: WikiRequest, signal: AbortSignal, context?: WikiContext): Promise<PortraitMatch | null> {
   const baseQuery = language === 'ru' ? request.card.name : request.card.enName?.trim();
   if (!baseQuery || signal.aborted) return null;
-  const needsContext = Boolean(context && fictionalKinds.has(context.kind));
-  const themeHint = needsContext ? (language === 'en' ? context!.enTheme : context!.theme || context!.enTheme).trim() : '';
+  const isFictional = Boolean(context && fictionalKinds.has(context.kind));
+  const needsContext = Boolean(context && (isFictional || context.kind === 'other'));
+  const themeHint = isFictional ? (language === 'en' ? context!.enTheme : context!.theme || context!.enTheme).trim() : '';
   const searchQueries = themeHint ? [`${baseQuery} ${themeHint}`] : [baseQuery];
   for (const query of searchQueries) {
     if (signal.aborted) return null;
@@ -336,14 +386,79 @@ async function mapLimit<T, R>(items: T[], limit: number, worker: (item: T) => Pr
   return results;
 }
 
+async function serperImageCandidates(query: string, apiKey: string, signal: AbortSignal): Promise<string[]> {
+  const payload = await fetchJson('https://google.serper.dev/images', signal, {
+    method: 'POST',
+    headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ q: query, num: 5 })
+  }) as { images?: Array<{ imageUrl?: string; thumbnailUrl?: string }> } | null;
+  const urls: string[] = [];
+  for (const item of payload?.images ?? []) {
+    if (item.imageUrl && /^https:\/\//iu.test(item.imageUrl)) urls.push(item.imageUrl);
+    if (item.thumbnailUrl && /^https:\/\//iu.test(item.thumbnailUrl)) urls.push(item.thumbnailUrl);
+  }
+  return urls;
+}
+
+async function bingImageCandidates(query: string, signal: AbortSignal): Promise<string[]> {
+  if (signal.aborted) return [];
+  const url = `https://www.bing.com/images/async?q=${encodeURIComponent(query)}&first=1&count=8&adlt=moderate`;
+  try {
+    const response = await fetch(url, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(3500)]),
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7'
+      }
+    });
+    if (!response.ok) return [];
+    const html = await response.text();
+    const decode = (value: string) => value.replace(/&amp;/giu, '&');
+    const tseThumbs = [...html.matchAll(/https:\/\/tse\d+\.mm\.bing\.net\/th(?:\/id\/OIP\.[^"'&\s<>]+|\?id=OIP\.[^"'\s<>]+)/giu)]
+      .map(match => decode(match[0]));
+    const turls = [...html.matchAll(/turl&quot;:&quot;(https?:\/\/[^&]+?)&quot;/giu)].map(match => decode(match[1]!));
+    const murls = [...html.matchAll(/murl&quot;:&quot;(https?:\/\/[^&]+?)&quot;/giu)].map(match => decode(match[1]!));
+    return [...tseThumbs, ...turls, ...murls];
+  } catch {
+    return [];
+  }
+}
+
+async function universalImageSearch(card: CharacterCard, theme: string, enTheme: string, usedIdentities: Set<string>, signal: AbortSignal): Promise<PortraitMatch | null> {
+  if (signal.aborted) return null;
+  const primaryName = card.enName?.trim() || card.name;
+  const themeContext = (card.enName?.trim() ? enTheme || theme : theme || enTheme).trim();
+  const query = themeContext ? `${primaryName} ${themeContext}` : primaryName;
+  const serperKey = process.env.SERPER_API_KEY?.trim();
+  const candidates = serperKey
+    ? await serperImageCandidates(query, serperKey, signal)
+    : await bingImageCandidates(query, signal);
+  for (const candidate of candidates) {
+    if (!imageIsPortrait(candidate)) continue;
+    const identities = imageIdentity(candidate);
+    if (identities.some(id => usedIdentities.has(id))) continue;
+    for (const id of identities) usedIdentities.add(id);
+    return { url: candidate, exactTitle: false };
+  }
+  return null;
+}
+
 function imageIdentity(url: string): string[] {
   try {
-    const parsed = new URL(url, 'https://local.invalid');
-    const cleanUrl = `${parsed.hostname.toLowerCase()}${decodeURIComponent(parsed.pathname).toLocaleLowerCase('en')}`;
+    const raw = url.startsWith('/api/img?u=')
+      ? new URL(url, 'https://local.invalid').searchParams.get('u') || url
+      : url;
+    const parsed = new URL(raw, 'https://local.invalid');
+    const decodedPath = decodeURIComponent(parsed.pathname).toLocaleLowerCase('en');
+    const isBingThumb = parsed.pathname === '/th' || parsed.pathname.startsWith('/th/');
+    const cleanUrl = isBingThumb
+      ? `${parsed.hostname.toLowerCase()}${decodedPath}${parsed.search.toLocaleLowerCase('en')}`
+      : `${parsed.hostname.toLowerCase()}${decodedPath}`;
     const segments = decodeURIComponent(parsed.pathname).split('/').filter(Boolean);
-    const filename = [...segments].reverse().find(segment => /\.(?:avif|gif|jpe?g|png|webp)$/iu.test(segment)) || segments[segments.length - 1] || parsed.pathname;
+    const filename = [...segments].reverse().find(segment => /\.(?:avif|gif|jpe?g|png|webp)$/iu.test(segment)) || '';
     const normalizedFilename = filename.replace(/^\d+px-/iu, '').replace(/\?.*$/u, '').toLocaleLowerCase('en');
-    return [`url:${cleanUrl}`, `file:${normalizedFilename}`];
+    return normalizedFilename ? [`url:${cleanUrl}`, `file:${normalizedFilename}`] : [`url:${cleanUrl}`];
   } catch { return [`url:${url.toLocaleLowerCase('en')}`]; }
 }
 
@@ -418,9 +533,14 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
   let expired = false;
   let finishAtDeadline = () => {};
   const deadline = new Promise<void>(resolve => { finishAtDeadline = resolve; });
-  const timer = setTimeout(() => { expired = true; controller.abort(); finishAtDeadline(); }, 7500);
+  const timer = setTimeout(() => { expired = true; controller.abort(); finishAtDeadline(); }, 8000);
+  const usedIdentities = new Set<string>();
+  for (const card of cards) {
+    if (card.imageUrl) for (const id of imageIdentity(card.imageUrl)) usedIdentities.add(id);
+  }
   const record = (index: number, match: PortraitMatch | null) => {
     if (expired || !match || !imageIsPortrait(match.url)) return;
+    for (const id of imageIdentity(match.url)) usedIdentities.add(id);
     cards[index] = { ...cards[index]!, imageUrl: match.url, imageStyle: 'portrait' };
     if (match.exactTitle) exactMatches.add(index);
     const key = keys.get(index);
@@ -496,6 +616,16 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
       return wikipediaSearch('en', request, controller.signal, wikiContext);
     });
     searches.forEach((match, index) => { if (match) record(searchMisses[index]!.index, match); });
+
+    // Шаг 2: универсальный поиск изображений (Serper или бесплатный Bing Images) для всех оставшихся карточек.
+    const universalMisses = missed();
+    if (universalMisses.length && !controller.signal.aborted && !expired) {
+      const universalResults = await mapLimit(universalMisses, 6, async request =>
+        universalImageSearch(request.card, deck.theme, enTheme, usedIdentities, controller.signal)
+      );
+      universalResults.forEach((match, index) => { if (match) record(universalMisses[index]!.index, match); });
+    }
+
     for (const request of pending) {
       if (expired) break;
       const key = keys.get(request.index);
@@ -515,5 +645,8 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
     controller.abort();
   }
   deduplicateDeckImages(cards, exactMatches);
+  for (const card of cards) {
+    if (card.imageUrl) card.imageUrl = wrapProxyImageUrl(card.imageUrl);
+  }
   return { ...deck, cards };
 }

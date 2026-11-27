@@ -12,6 +12,7 @@ import { applyDeckColors, generateDeck, replaceDeckCard } from './services/deckG
 import { attachRoomHandlers } from './services/rooms.js';
 import { applyCatalogPortraits } from './services/portraitService.js';
 import { resolveAiDeckPortraits } from './services/aiPortraitResolver.js';
+import { fetchProxiedImage } from './services/imageProxy.js';
 import type { CharacterCard, Deck } from './types.js';
 
 const app = express();
@@ -45,6 +46,15 @@ function allowAiRequest(req: express.Request, bucket: string, limit: number): bo
 app.use(cors());
 app.use(express.json({ limit: '128kb' }));
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/img', async (req, res) => {
+  const rawUrl = typeof req.query.u === 'string' ? req.query.u : '';
+  if (!rawUrl) return res.status(400).send('Missing url');
+  const image = await fetchProxiedImage(rawUrl);
+  if (!image) return res.status(404).send('Image unavailable');
+  res.setHeader('Content-Type', image.contentType);
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  return res.send(image.buffer);
+});
 app.get('/api/decks/presets', (_req, res) => res.json({ decks: presetDecks.map(deck => ({ ...deck, cards: applyCatalogPortraits(deck.id, deck.cards) })) }));
 app.get('/api/pools', async (_req, res) => res.json({ pools: await getPoolSummaries() }));
 app.post('/api/pools/:poolId/roll', async (req, res) => {

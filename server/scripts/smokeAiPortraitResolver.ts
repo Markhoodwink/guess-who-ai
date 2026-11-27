@@ -58,11 +58,27 @@ const samples: Sample[] = [
     ]
   },
   {
-    id: 'smoke-fortnite', theme: 'Фортнайт скины',
-    meta: { kind: 'game', enTheme: 'Fortnite', fandomSlug: 'fortnite' }, required: 4,
+    id: 'smoke-fortnite', theme: 'фортнайт скины',
+    meta: { kind: 'game', enTheme: 'Fortnite', fandomSlug: 'fortnite' }, required: 5,
     people: [
-      ['Банан', 'Peely'], ['Джоунси', 'Jonesy'], ['Мидас', 'Midas'],
-      ['Карась', 'Fishstick'], ['Бомбистка', 'Brite Bomber'], ['Дрифт', 'Drift']
+      ['Джоунси', 'Jonesy'], ['Дрифт', 'Drift'], ['Банан', 'Peely'],
+      ['Рысь', 'Lynx'], ['Рейдер-изгой', 'Renegade Raider'], ['Ледяной король', 'Ice King']
+    ]
+  },
+  {
+    id: 'smoke-bcs', theme: 'Лучше звоните Солу',
+    meta: { kind: 'tv', enTheme: 'Better Call Saul', fandomSlug: 'breakingbad' }, required: 6,
+    people: [
+      ['Джимми Макгилл', 'Jimmy McGill'], ['Ким Уэкслер', 'Kim Wexler'], ['Майк Эрмантраут', 'Mike Ehrmantraut'],
+      ['Густаво Фринг', 'Gustavo Fring'], ['Начо Варга', 'Nacho Varga'], ['Лало Саламанка', 'Lalo Salamanca']
+    ]
+  },
+  {
+    id: 'smoke-nationalities', theme: 'разные национальности',
+    meta: { kind: 'other', enTheme: 'Nationalities', fandomSlug: '' }, required: 5,
+    people: [
+      ['Японцы', 'Japanese people'], ['Итальянцы', 'Italians'], ['Французы', 'French people'],
+      ['Бразильцы', 'Brazilians'], ['Немцы', 'Germans'], ['Мексиканцы', 'Mexicans']
     ]
   }
 ];
@@ -80,10 +96,15 @@ function duplicateImageUrls(cards: CharacterCard[]): string[] {
   const duplicates = new Set<string>();
   for (const card of cards) {
     if (!card.imageUrl) continue;
-    const url = new URL(card.imageUrl, 'https://local.invalid');
+    const rawUrl = card.imageUrl.startsWith('/api/img?u=')
+      ? new URL(card.imageUrl, 'https://local.invalid').searchParams.get('u') || card.imageUrl
+      : card.imageUrl;
+    const url = new URL(rawUrl, 'https://local.invalid');
     const segments = url.pathname.split('/');
     const filename = decodeURIComponent([...segments].reverse().find(part => /\.(?:avif|gif|jpe?g|png|webp)$/iu.test(part)) || segments[segments.length - 1] || '').replace(/^\d+px-/iu, '').toLocaleLowerCase('en');
-    for (const key of [`url:${url.hostname}${url.pathname}`.toLocaleLowerCase('en'), `file:${filename}`]) {
+    const urlKey = url.pathname === '/th' || url.pathname.startsWith('/th/') ? `url:${url.hostname}${url.pathname}${url.search}` : `url:${url.hostname}${url.pathname}`;
+    const keys = filename ? [urlKey.toLocaleLowerCase('en'), `file:${filename}`] : [urlKey.toLocaleLowerCase('en')];
+    for (const key of keys) {
       const previous = seen.get(key);
       if (previous) duplicates.add(key);
       else seen.set(key, card.id);
@@ -115,9 +136,9 @@ for (const sample of samples) {
       }
     }
   }
-  if (sample.id === 'smoke-fortnite') {
+  if (sample.id === 'smoke-fortnite' || sample.id === 'smoke-bcs' || sample.id === 'smoke-nationalities') {
     for (const card of deck.cards) {
-      console.log(`  Fortnite: ${card.name} -> ${card.imageUrl || '(монограмма)'}`);
+      console.log(`  ${sample.id}: ${card.name} -> ${card.imageUrl || '(монограмма)'}`);
     }
   }
 }

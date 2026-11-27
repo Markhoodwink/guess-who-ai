@@ -6,4 +6,5 @@ client/dist/
 server/.env
 server/data/deck-cache.json
 server/data/portrait-cache.json
+server/data/ai-portrait-cache.json
 *.tsbuildinfo
