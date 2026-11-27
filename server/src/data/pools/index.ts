@@ -22,7 +22,19 @@ export const cardPools: CardPool[] = [dota2HeroesPool, dota2ItemsPool, clashRoya
 export async function getPoolSummaries(): Promise<CardPoolSummary[]> {
   return Promise.all(cardPools.map(async pool => {
     const cards = await pool.getCards();
-    return { id: pool.id, name: pool.name, category: pool.category, description: pool.description, totalCards: cards.length, sampleNames: cards.slice(0, 5).map(card => card.name) };
+    const previewImages = applyCatalogPortraits(pool.id, cards)
+      .map(card => card.imageUrl)
+      .filter((url): url is string => Boolean(url))
+      .slice(0, 2);
+    return {
+      id: pool.id,
+      name: pool.name,
+      category: pool.category,
+      description: pool.description,
+      totalCards: cards.length,
+      sampleNames: cards.slice(0, 5).map(card => card.name),
+      previewImages,
+    };
   }));
 }
 

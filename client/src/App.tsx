@@ -451,9 +451,16 @@ export default function App() {
 
   const preferredCategories = ['Игры', 'Кино и сериалы', 'Аниме', 'Правители', 'Блогеры', 'Музыканты'];
   const catalogCategories = [...new Set([...preferredCategories, ...presets.map(item => item.category), ...pools.map(item => item.category)].filter((category): category is string => Boolean(category)))];
-  const visiblePresets = presets.filter(preset => presetCategory === 'Все' || preset.category === presetCategory);
-  const visiblePools = pools.filter(pool => presetCategory === 'Все' || pool.category === presetCategory);
-  const catalogCount = (category: string) => category === 'Все' ? presets.length + pools.length : presets.filter(item => item.category === category).length + pools.filter(item => item.category === category).length;
+  const categoryTabs = ['Все', ...(communityDecks.length > 0 ? ['Разное'] : []), ...catalogCategories];
+  const visibleCommunity = presetCategory === 'Все' || presetCategory === 'Разное' ? communityDecks : [];
+  const visiblePresets = presetCategory === 'Разное' ? [] : presets.filter(preset => presetCategory === 'Все' || preset.category === presetCategory);
+  const visiblePools = presetCategory === 'Разное' ? [] : pools.filter(pool => presetCategory === 'Все' || pool.category === presetCategory);
+  const catalogCount = (category: string) => category === 'Все'
+    ? presets.length + pools.length + communityDecks.length
+    : category === 'Разное'
+      ? communityDecks.length
+      : presets.filter(item => item.category === category).length + pools.filter(item => item.category === category).length;
+  const formatDeckTitle = (title: string) => title ? title.charAt(0).toLocaleUpperCase('ru') + title.slice(1) : title;
   const currentDeckSubmitKey = `${deck.id}:${deck.theme}`;
   const myRoomPlayer = room?.players.find(player => player.id === socketRef.current?.id);
   const canEditAiCards = deck.id.startsWith('ai-') && (!room || Boolean(myRoomPlayer?.isHost));
@@ -484,9 +491,104 @@ export default function App() {
       {roomError&&<p role="alert" className="mt-4 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{roomError}</p>}
     </section></div>}
 
-    {pickerOpen&&<div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!generating&&setPickerOpen(false)}><section role="dialog" aria-modal="true" aria-labelledby="picker-title" onClick={event=>event.stopPropagation()} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-violet-300">Новая партия</p><h2 id="picker-title" className="mt-1 text-xl font-bold text-white">Выберите тему</h2></div><button aria-label="Закрыть" disabled={generating} onClick={()=>setPickerOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-40"><X size={18}/></button></div>
-      <section className="rounded-xl border border-violet-200/10 bg-violet-200/[.035] p-4"><div className="mb-4 flex flex-wrap items-center gap-2"><div className="inline-flex rounded-xl border border-white/10 bg-[#0e1016] p-1"><button type="button" disabled={generating} onClick={()=>{setDeckSize(16);localStorage.setItem('guess-who-deck-size','16');}} className={`rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${deckSize===16?'bg-violet-300 text-slate-950':'text-slate-400 hover:text-white'}`}>{'16 \u043a\u0430\u0440\u0442'}</button><button type="button" disabled={generating} onClick={()=>{setDeckSize(24);localStorage.setItem('guess-who-deck-size','24');}} className={`rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${deckSize===24?'bg-violet-300 text-slate-950':'text-slate-400 hover:text-white'}`}>{'24 \u043a\u0430\u0440\u0442\u044b'}</button></div><span className="text-[10px] text-slate-500">{ '\u0414\u043b\u044f \u0418\u0418 \u0438 \u043d\u0430\u0431\u043e\u0440\u043e\u0432 \u00ab\u0411\u0430\u0437\u0430\u00bb' }</span></div><h3 className="text-sm font-bold text-slate-100">Своя тема (ИИ)</h3><form onSubmit={event=>{event.preventDefault();if(!generating)void generate();}} className="mt-3 flex flex-col gap-2 sm:flex-row"><input value={themeInput} onChange={event=>setThemeInput(event.target.value)} disabled={generating} minLength={2} maxLength={80} placeholder="Например: Наруто, Смешарики, Ведьмак, Исторические личности..." className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0e1016] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-violet-300/40 disabled:opacity-50"/><button disabled={generating||themeInput.trim().length<2} className="flex items-center justify-center gap-2 rounded-lg bg-violet-300 px-4 py-2.5 text-sm font-bold text-slate-950 disabled:opacity-50">{generating?<><LoaderCircle size={16} className="animate-spin"/>Собираем...</>:<><Sparkles size={15}/>Сгенерировать</>}</button></form>{deck.id.startsWith('ai-')&&themeInput.trim().toLocaleLowerCase('ru')===deck.theme.toLocaleLowerCase('ru')&&!generating&&<button disabled={generating} onClick={()=>void generate(true)} className="mt-2 text-xs font-semibold text-violet-200">Обновить заново</button>}<div className="mt-3 flex flex-wrap gap-2">{['Ведьмак','Наруто','Властелин колец','Шрек'].map(suggestion=><button key={suggestion} type="button" disabled={generating} onClick={()=>setThemeInput(suggestion)} className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-400 hover:text-violet-100 disabled:opacity-40">{suggestion}</button>)}</div>{generating&&<DeckGeneratingState topic={themeInput} cardCount={deckSize}/>}{generationError&&<p role="alert" className="mt-3 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{generationError}</p>}</section>
-      <section className="mt-5"><h3 className="mb-3 text-sm font-bold text-slate-100">{ '\u0413\u043e\u0442\u043e\u0432\u044b\u0435 \u043d\u0430\u0431\u043e\u0440\u044b' }</h3><div className="mb-3 flex gap-2 overflow-x-auto pb-1">{['\u0412\u0441\u0435',...catalogCategories].map(category=><button key={category} type="button" onClick={()=>setPresetCategory(category)} className={'shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors '+(presetCategory===category?'border-violet-200/40 bg-violet-200/10 text-violet-100':'border-white/10 text-slate-400 hover:text-white')}>{category}<span className="ml-1 text-slate-500">({catalogCount(category)})</span></button>)}</div><div className="grid max-h-[42vh] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">{visiblePools.map(pool=><button key={pool.id} disabled={rollingPool} onClick={()=>void rollPool(pool.id,pool.name,deckSize)} className="rounded-xl border border-emerald-200/15 bg-gradient-to-br from-violet-300/[.08] to-emerald-300/[.035] p-3 text-left transition hover:border-emerald-200/30 disabled:opacity-60"><div className="flex items-start justify-between gap-2"><span className="text-sm font-bold text-white">{pool.name}</span><span className="shrink-0 rounded-full bg-emerald-200/10 px-2 py-1 text-[9px] font-semibold text-emerald-100">{ '\u0411\u0430\u0437\u0430' } {'\u00b7'} {pool.totalCards} { '\u0448\u0442.' }</span></div><span className="mt-2 block text-[11px] text-slate-400">{pool.description}</span><span className="mt-2 block line-clamp-2 text-[10px] text-slate-500">{pool.sampleNames.join('\u00b7')}</span><span className="mt-3 flex items-center gap-1.5 text-[10px] font-bold text-violet-200"><Shuffle size={12}/>{rollingPool?'\u0421\u043e\u0431\u0438\u0440\u0430\u0435\u043c...':'\u0421\u043b\u0443\u0447\u0430\u0439\u043d\u044b\u0435 '+deckSize}</span></button>)}{visiblePresets.map(preset=><button key={preset.id} onClick={()=>activateDeck(preset)} className="rounded-xl border border-white/[.08] bg-white/[.025] p-3 text-left hover:border-violet-200/25"><span className="block text-sm font-bold text-white">{preset.theme}</span><span className="mt-1 block text-[11px] text-slate-500">{preset.cards.length} { '\u043f\u0435\u0440\u0441\u043e\u043d\u0430\u0436\u0435\u0439' }</span><span className="mt-2 block line-clamp-2 text-[10px] text-slate-400">{preset.cards.slice(0,3).map(card=>card.name).join('\u00b7')}</span></button>)}</div></section>{communityDecks.length>0&&<section className="mt-5"><div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-slate-100">Разное</h3><span className="text-[10px] text-slate-500">Наборы игроков · {communityDecks.length}</span></div><div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">{communityDecks.map(item=><button key={item.id} onClick={()=>activateDeck({id:`community-${item.id}`,theme:item.title,category:'Разное',meta:item.meta,cards:item.cards})} className="rounded-xl border border-amber-200/15 bg-white/[.025] p-3 text-left transition hover:border-amber-200/35"><div className="flex items-start justify-between gap-2"><span className="line-clamp-2 text-sm font-bold text-white">{item.title}</span><span className="shrink-0 rounded-full bg-amber-200/10 px-2 py-0.5 text-[9px] font-semibold text-amber-100">{item.cardCount} карт</span></div><div className="mt-2.5 grid grid-cols-4 gap-1.5">{item.cards.slice(0,4).map(card=><div key={card.id} className="aspect-square overflow-hidden rounded-lg"><CardAvatar src={card.imageUrl} alt={card.name} size="sm" imageStyle={card.imageStyle} accentColor={card.accentColor} showPlaceholder/></div>)}</div></button>)}</div></section>}{recentDecks.length>0&&<section className="mt-5"><h3 className="mb-3 text-sm font-bold text-slate-100">Недавние колоды</h3><div className="flex flex-wrap gap-2">{recentDecks.map(recent=><button key={recent.id+recent.theme} onClick={()=>activateDeck(recent)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:text-white">{recent.theme} <span className="text-slate-500">· {recent.cards.length}</span></button>)}</div></section>}</section></div>}
+    {pickerOpen&&<div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!generating&&setPickerOpen(false)}><section role="dialog" aria-modal="true" aria-labelledby="picker-title" onClick={event=>event.stopPropagation()} className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-[#151821] shadow-2xl sm:rounded-2xl">
+      <div className="flex shrink-0 items-center justify-between border-b border-white/[.08] px-5 py-3.5 sm:px-6">
+        <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-violet-300">Новая партия</p><h2 id="picker-title" className="mt-0.5 text-lg font-bold text-white sm:text-xl">Выберите тему</h2></div>
+        <button aria-label="Закрыть" disabled={generating} onClick={()=>setPickerOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-40"><X size={18}/></button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
+        <section className="rounded-xl border border-violet-200/10 bg-violet-200/[.035] p-3.5 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-100">Своя тема (ИИ)</h3>
+            <div className="flex items-center gap-2">
+              <div className="inline-flex rounded-lg border border-white/10 bg-[#0e1016] p-0.5">
+                <button type="button" disabled={generating} onClick={()=>{setDeckSize(16);localStorage.setItem('guess-who-deck-size','16');}} className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deckSize===16?'bg-violet-300 text-slate-950':'text-slate-400 hover:text-white'}`}>16 карт</button>
+                <button type="button" disabled={generating} onClick={()=>{setDeckSize(24);localStorage.setItem('guess-who-deck-size','24');}} className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deckSize===24?'bg-violet-300 text-slate-950':'text-slate-400 hover:text-white'}`}>24 карты</button>
+              </div>
+            </div>
+          </div>
+          <form onSubmit={event=>{event.preventDefault();if(!generating)void generate();}} className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+            <input value={themeInput} onChange={event=>setThemeInput(event.target.value)} disabled={generating} minLength={2} maxLength={80} placeholder="Например: Наруто, Смешарики, Ведьмак, Исторические личности..." className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0e1016] px-3 py-2 text-sm text-white outline-none placeholder:text-slate-600 focus:border-violet-300/40 disabled:opacity-50"/>
+            <button disabled={generating||themeInput.trim().length<2} className="flex items-center justify-center gap-2 rounded-lg bg-violet-300 px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-50">{generating?<><LoaderCircle size={16} className="animate-spin"/>Собираем...</>:<><Sparkles size={15}/>Сгенерировать</>}</button>
+          </form>
+          {deck.id.startsWith('ai-')&&themeInput.trim().toLocaleLowerCase('ru')===deck.theme.toLocaleLowerCase('ru')&&!generating&&<button disabled={generating} onClick={()=>void generate(true)} className="mt-2 text-xs font-semibold text-violet-200">Обновить заново</button>}
+          <div className="mt-2.5 flex flex-wrap gap-1.5">{['Ведьмак','Наруто','Властелин колец','Шрек'].map(suggestion=><button key={suggestion} type="button" disabled={generating} onClick={()=>setThemeInput(suggestion)} className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-400 hover:text-violet-100 disabled:opacity-40">{suggestion}</button>)}</div>
+          {generating&&<DeckGeneratingState topic={themeInput} cardCount={deckSize}/>}
+          {generationError&&<p role="alert" className="mt-3 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{generationError}</p>}
+        </section>
+
+        <section className="mt-4">
+          <h3 className="mb-2.5 text-sm font-bold text-slate-100">Готовые наборы</h3>
+          <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0">
+            {categoryTabs.map(category=>(
+              <button key={category} type="button" onClick={()=>setPresetCategory(category)} className={'shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors '+(presetCategory===category?(category==='Разное'?'border-amber-200/40 bg-amber-200/15 text-amber-100':'border-violet-200/40 bg-violet-200/10 text-violet-100'):'border-white/10 text-slate-400 hover:text-white')}>
+                {category==='Разное'?'✨ Разное':category}<span className="ml-1 text-slate-500">({catalogCount(category)})</span>
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleCommunity.map(item=>{
+              const previews=(item.previewImages?.length?item.previewImages:item.cards.map(card=>card.imageUrl).filter((url):url is string=>Boolean(url))).slice(0,2);
+              const desc=item.cards.slice(0,2).map(card=>card.name).join(', ');
+              return (
+                <button key={item.id} onClick={()=>activateDeck({id:`community-${item.id}`,theme:formatDeckTitle(item.title),category:'Разное',meta:item.meta,cards:item.cards})} className="flex flex-col justify-between rounded-xl border border-amber-200/15 bg-white/[.025] p-3 text-left transition hover:border-amber-200/35">
+                  <div>
+                    <span className="line-clamp-2 text-sm font-bold leading-snug text-white">{formatDeckTitle(item.title)}</span>
+                    <div className="mt-2 flex items-center gap-2.5">
+                      {previews.length>0&&<div className="flex shrink-0 items-center gap-1.5">{previews.map((src,i)=><img key={i} src={src} alt="" loading="lazy" onError={e=>{(e.currentTarget as HTMLImageElement).style.display='none';}} className="h-11 w-11 rounded-lg object-cover object-top ring-1 ring-white/10 sm:h-12 sm:w-12"/>)}</div>}
+                      <span className="min-w-0 flex-1 line-clamp-2 text-[11px] leading-snug text-slate-400">{desc}</span>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between gap-2 text-[10px]">
+                    <span className="font-semibold text-slate-300">{item.cardCount} карт</span>
+                    <span className="rounded-full bg-amber-200/10 px-2 py-0.5 font-semibold text-amber-100">Разное</span>
+                  </div>
+                </button>
+              );
+            })}
+            {visiblePools.map(pool=>{
+              const previews=(pool.previewImages||[]).slice(0,2);
+              return (
+                <button key={pool.id} disabled={rollingPool} onClick={()=>void rollPool(pool.id,pool.name,deckSize)} className="flex flex-col justify-between rounded-xl border border-emerald-200/15 bg-gradient-to-br from-violet-300/[.08] to-emerald-300/[.035] p-3 text-left transition hover:border-emerald-200/30 disabled:opacity-60">
+                  <div>
+                    <span className="line-clamp-2 text-sm font-bold leading-snug text-white">{pool.name}</span>
+                    <div className="mt-2 flex items-center gap-2.5">
+                      {previews.length>0&&<div className="flex shrink-0 items-center gap-1.5">{previews.map((src,i)=><img key={i} src={src} alt="" loading="lazy" onError={e=>{(e.currentTarget as HTMLImageElement).style.display='none';}} className="h-11 w-11 rounded-lg object-cover object-top ring-1 ring-white/10 sm:h-12 sm:w-12"/>)}</div>}
+                      <span className="min-w-0 flex-1 line-clamp-2 text-[11px] leading-snug text-slate-400">{pool.description}</span>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between gap-2 text-[10px]">
+                    <span className="flex items-center gap-1 font-bold text-violet-200"><Shuffle size={11}/>{rollingPool?'Собираем...':`Случайные ${deckSize}`}</span>
+                    <span className="rounded-full bg-emerald-200/10 px-2 py-0.5 font-semibold text-emerald-100">База · {pool.totalCards} шт.</span>
+                  </div>
+                </button>
+              );
+            })}
+            {visiblePresets.map(preset=>{
+              const previews=(preset.previewImages?.length?preset.previewImages:preset.cards.map(card=>card.imageUrl).filter((url):url is string=>Boolean(url))).slice(0,2);
+              const desc=preset.cards.slice(0,2).map(card=>card.name).join(', ');
+              return (
+                <button key={preset.id} onClick={()=>activateDeck(preset)} className="flex flex-col justify-between rounded-xl border border-white/[.08] bg-white/[.025] p-3 text-left transition hover:border-violet-200/25">
+                  <div>
+                    <span className="line-clamp-2 text-sm font-bold leading-snug text-white">{preset.theme}</span>
+                    <div className="mt-2 flex items-center gap-2.5">
+                      {previews.length>0&&<div className="flex shrink-0 items-center gap-1.5">{previews.map((src,i)=><img key={i} src={src} alt="" loading="lazy" onError={e=>{(e.currentTarget as HTMLImageElement).style.display='none';}} className="h-11 w-11 rounded-lg object-cover object-top ring-1 ring-white/10 sm:h-12 sm:w-12"/>)}</div>}
+                      <span className="min-w-0 flex-1 line-clamp-2 text-[11px] leading-snug text-slate-400">{desc}</span>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between gap-2 text-[10px]">
+                    <span className="font-semibold text-slate-300">{preset.cards.length} карт</span>
+                    {preset.category&&<span className="rounded-full bg-white/[.06] px-2 py-0.5 text-slate-400">{preset.category}</span>}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {recentDecks.length>0&&<section className="mt-5"><h3 className="mb-2.5 text-sm font-bold text-slate-100">Недавние колоды</h3><div className="flex flex-wrap gap-2">{recentDecks.map(recent=><button key={recent.id+recent.theme} onClick={()=>activateDeck(recent)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:text-white">{recent.theme} <span className="text-slate-500">· {recent.cards.length}</span></button>)}</div></section>}
+      </div>
+    </section></div>}
     <AdminModal open={adminOpen} onClose={()=>setAdminOpen(false)} activeDeck={deck} onCommunityUpdated={refreshCommunityDecks}/>
 
     {details&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!replacingCard&&setDetails(null)}><section role="dialog" aria-modal="true" aria-labelledby="dossier-title" onClick={event=>event.stopPropagation()} className="w-full max-w-lg rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div className="flex items-start gap-3"><div className="mt-1 h-10 w-1 rounded-full" style={{backgroundColor:details.accentColor}}/><CardAvatar src={showImages ? details.imageUrl : undefined} alt={details.name} size="lg" imageStyle={details.imageStyle} accentColor={details.accentColor} showPlaceholder={showImages}/><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">Досье персонажа</p><h2 id="dossier-title" className="mt-1 text-xl font-bold text-white">{details.name}</h2><p className="mt-1 text-xs text-slate-400">{details.tagline}</p></div></div><button aria-label="Закрыть" disabled={replacingCard} onClick={()=>setDetails(null)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-40"><X size={18}/></button></div><p className="text-sm leading-relaxed text-slate-300">{details.dossier.summary}</p><div className="mt-5"><h3 className="mb-2 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Факты</h3><ul className="space-y-2">{details.dossier.facts.map(fact=><li key={fact} className="flex gap-2 text-sm leading-relaxed text-slate-300"><span className="mt-2 h-1 w-1 shrink-0 rounded-full" style={{backgroundColor:details.accentColor}}/>{fact}</li>)}</ul></div><button disabled={replacingCard} onClick={()=>selectCard(details)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Check size={16}/>Выбрать своим персонажем</button><button disabled={replacingCard} onClick={()=>void replaceCard()} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-violet-200/25 hover:text-white disabled:opacity-50">{replacingCard?<><RefreshCw size={15} className="animate-spin"/>Подбираем замену...</>:<><RefreshCw size={15}/>{deck.poolId?'Заменить карточку из базы':'Заменить карточку (ИИ)'}</>}</button>{replacementError&&<p role="alert" className="mt-2 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{replacementError}</p>}</section></div>}

@@ -102,7 +102,13 @@ app.get('/api/img', async (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=86400');
   return res.send(image.buffer);
 });
-app.get('/api/decks/presets', (_req, res) => res.json({ decks: presetDecks.map(deck => ({ ...deck, cards: applyCatalogPortraits(deck.id, deck.cards) })) }));
+app.get('/api/decks/presets', (_req, res) => res.json({
+  decks: presetDecks.map(deck => {
+    const cards = applyCatalogPortraits(deck.id, deck.cards);
+    const previewImages = cards.map(card => card.imageUrl).filter((url): url is string => Boolean(url)).slice(0, 2);
+    return { ...deck, cards, previewImages };
+  })
+}));
 app.get('/api/pools', async (_req, res) => res.json({ pools: await getPoolSummaries() }));
 app.post('/api/pools/:poolId/roll', async (req, res) => {
   const count = req.body?.count === 24 ? 24 : 16;
@@ -227,7 +233,11 @@ app.get('/api/community-portraits/:deckId/:file', async (req, res) => {
   return res.send(portrait.buffer);
 });
 app.get('/api/community/decks', (_req, res) => {
-  return res.json({ decks: listPublishedCommunityDecks() });
+  const decks = listPublishedCommunityDecks().map(deck => ({
+    ...deck,
+    previewImages: deck.cards.map(card => card.imageUrl).filter((url): url is string => Boolean(url)).slice(0, 2),
+  }));
+  return res.json({ decks });
 });
 app.post('/api/community/submit', async (req, res) => {
   if (!allowSlidingWindow(req, 'community-submit', 5, 60 * 60_000)) {
