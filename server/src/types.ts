@@ -9,5 +9,5 @@ export interface CharacterCard {
   imageUrl?: string;
   imageStyle?: 'card' | 'wide' | 'portrait';
 }
-export interface Deck { id: string; theme: string; category?: string; poolId?: string; cards: CharacterCard[] }
+export interface Deck { id: string; theme: string; category?: string; poolId?: string; meta?: { kind?: string; enTheme?: string; fandomSlug?: string }; cards: CharacterCard[] }
 export interface CardPoolSummary { id: string; name: string; category: string; description: string; totalCards: number; sampleNames: string[] }

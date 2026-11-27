@@ -1,4 +1,5 @@
 import type { CharacterCard, Deck } from '../types.js';
+import { resolveAiDeckPortraits } from './aiPortraitResolver.js';
 
 type Provider = 'custom' | 'gemini' | 'openrouter' | 'groq';
 type TokenUsage = { total_tokens?: number; prompt_tokens?: number; completion_tokens?: number };
@@ -18,6 +19,7 @@ type Candidate = {
 const cooldownUntil = new Map<string, number>();
 const factionPalette = ['#60A5FA', '#F59E0B', '#F87171', '#34D399', '#A78BFA', '#2DD4BF', '#FB923C', '#F472B8'];
 const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+const placeholderTags = new Set(['неприменимо', 'нет', 'нд', 'неизвестно', 'другое']);
 const canonScopeRule = 'Строго запрещены кроссоверы, камео и гостевые персонажи из других игр, фильмов или вселенных — только оригинальные каноничные персонажи указанной темы.';
 const distinctNamesRule = 'Не повторяй одного персонажа под коротким и полным именами (например, «Зурин» и «Иван Зурин»), в клонированных или альтернативных вариантах в скобках («Джессика» и «Джессика (инопланетная)») или под тавтологичными именами («Константин Костя»).';
 const slug = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 48) || 'personazh';
@@ -47,10 +49,11 @@ export function isDuplicateCharacterName(candidateName: string, acceptedNames: s
 
 class DeckQualityError extends Error {}
 
-const systemPrompt = `Создай колоду для игры «Угадай кто?» по заданной теме. Ответ — только JSON: {"theme":string,"cards":[{"name":string,"tagline":string,"tags":string[],"dossier":{"summary":string,"facts":string[]}}]. Не включай id и accentColor.
-Выбери 16 самых известных, знаковых канонических персонажей. Спланируй весь список заранее: имена строго уникальны, не добавляй статистов/выдумки и не выдавай псевдоним или альтер-эго за отдельного персонажа. Последние персонажи должны быть так же известны, как первые.
-Используй реальные имена, привычные русским фанатам: точную локализацию или стандартную транслитерацию, без нелепого буквального перевода и английского оригинала в скобках.
-Пиши по-русски. У каждой карточки ровно 3 коротких повторяемых тега по категориям [группа/фракция/роль, пол, архетип/статус]. Первый тег должен разделить героев на 3–5 общих групп, а не повторять «Герой». tagline из 2–4 слов даёт индивидуальную подсказку и не повторяет имя. summary — 1–2 предложения; facts — 3–4 коротких проверяемых факта. Не используй общие фразы и домыслы.`;
+const systemPrompt = `Создай колоду для игры «Угадай кто?» по заданной теме. Ответ — только JSON: {"theme":string,"subtitle":string,"kind":"anime"|"tv"|"movie"|"game"|"person"|"other","enTheme":string,"fandomSlug":string,"cards":[{"name":string,"enName":string,"tagline":string,"tags":[string,string,string]}]}. Не включай id, accentColor, summary или facts.
+Сначала определи, что именно обозначает тема. Для франшизы создай список известных канонических персонажей; для темы о людях — соответствующих людей. Если запрошена категория неодушевлённых или не-человеческих сущностей (например, виды спорта, породы кошек, марки машин, блюда или страны), карточками должны быть именно виды спорта, породы, марки, блюда или страны, а не связанные с ними спортсмены, владельцы или знаменитости. Для «видов спорта» назови футбол, баскетбол, хоккей, теннис и другие виды спорта; для пород кошек — названия пород.
+Составь полный список заранее: имена строго уникальны, не добавляй статистов/выдумки и не выдавай псевдоним или альтер-эго за отдельную карточку. Последние карточки должны быть так же узнаваемы, как первые.
+Используй реальные названия и имена, привычные русским игрокам. enName — каноническое английское имя человека/персонажа/сущности либо пустая строка для местной темы.
+Пиши по-русски. Укажи каноническое название темы на английском в enTheme, либо пустую строку для местных русских тем. fandomSlug — точный английский поддомен Fandom, если у темы есть вики по франшизе, иначе пустая строка. subtitle — короткая русская подпись к теме. У каждой карточки ровно 3 коротких повторяемых полезных тега. Первый тег — группа, фракция, жанр или тип. Для людей и персонажей tags[1] обозначает пол или вид; для животных, предметов, спорта, еды, мест и других не-людей tags[1] — реальное различающее свойство (например, «Командный»/«Одиночный», «Короткошёрстная»/«Длинношёрстная», «Зимний»/«Летний»). tags[2] — роль, архетип или другой конкретный признак. Не используй «Не применимо», «Нет», «Н/Д», «Неизвестно», «Другое» и любые пустые заглушки. Первый тег должен делить карточки на 3–5 осмысленных общих групп. tagline из 2–4 слов даёт индивидуальную подсказку и не повторяет имя.`;
 
 function commaList(value: string | undefined, fallback: string[]): string[] {
   const items = value?.split(',').map(item => item.trim()).filter(Boolean);
@@ -126,6 +129,7 @@ function parseDeck(content: string, theme: string, targetCount: 16 | 24): Deck {
   try { parsed = JSON.parse(cleaned.slice(start, end + 1)); }
   catch { throw new DeckQualityError('Модель вернула некорректный JSON.'); }
   if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as { cards?: unknown }).cards)) throw new DeckQualityError('В ответе нет списка карточек.');
+  const payload = parsed as Record<string, unknown>;
 
   const unique: Array<{ item: Record<string, unknown>; name: string }> = [];
   for (const [index, raw] of ((parsed as { cards: unknown[] }).cards).entries()) {
@@ -148,17 +152,16 @@ function parseDeck(content: string, theme: string, targetCount: 16 | 24): Deck {
   const minimumCount = targetCount === 24 ? 18 : 12;
   if (unique.length < minimumCount) throw new DeckQualityError(`После удаления повторов в колоде осталось меньше ${minimumCount} персонажей.`);
 
-  const normalized = unique.slice(0, targetCount).map(({ item, name }, index) => {
-    if (!Array.isArray(item.tags)) throw new DeckQualityError(`В карточке «${name}» нет тегов.`);
-    const tags = item.tags.filter(nonEmpty).slice(0, 3).map(tag => tag.trim().replace(/\p{L}/u, letter => letter.toLocaleUpperCase('ru')));
-    if (!tags.length) throw new DeckQualityError(`В карточке «${name}» отсутствуют теги.`);
-    while (tags.length < 3) tags.push('Персонаж');
-    if (!item.dossier || typeof item.dossier !== 'object') throw new DeckQualityError(`Досье карточки ${index + 1} заполнено неверно.`);
-    const dossier = item.dossier as Record<string, unknown>;
-    if (!nonEmpty(dossier.summary) || !Array.isArray(dossier.facts)) throw new DeckQualityError(`Досье персонажа «${name}» заполнено неверно.`);
-    const facts = dossier.facts.filter(nonEmpty).slice(0, 3).map(fact => fact.trim());
-    if (facts.length < 2) throw new DeckQualityError(`В досье персонажа «${name}» должно быть не менее двух фактов.`);
-    return { name, tagline: (item.tagline as string).trim(), tags, summary: dossier.summary.trim(), facts };
+  const normalized = unique.slice(0, targetCount).map(({ item, name }) => {
+    if (!Array.isArray(item.tags) || item.tags.length !== 3 || !item.tags.every(nonEmpty)) throw new DeckQualityError(`В карточке «${name}» должно быть ровно три тега.`);
+    const tags = item.tags.map(tag => (tag as string).trim().replace(/\p{L}/u, letter => letter.toLocaleUpperCase('ru')));
+    if (tags.some(tag => !/\p{Script=Cyrillic}/u.test(tag)) || new Set(tags.map(normalize)).size !== 3) throw new DeckQualityError(`Теги карточки «${name}» должны быть тремя разными русскими признаками.`);
+    if (tags.some(tag => placeholderTags.has(normalize(tag)))) throw new DeckQualityError(`Карточка «${name}» содержит пустой тег-заглушку.`);
+    const enName = typeof item.enName === 'string' ? item.enName.trim() : '';
+    const tagline = (item.tagline as string).trim();
+    const wordCount = tagline.split(/\s+/u).length;
+    if (wordCount < 2 || wordCount > 4) throw new DeckQualityError(`Якорь карточки «${name}» должен состоять из двух–четырёх слов.`);
+    return { name, enName, tagline, tags };
   });
 
   const groupCounts = new Map<string, number>();
@@ -177,10 +180,7 @@ function parseDeck(content: string, theme: string, targetCount: 16 | 24): Deck {
     taglineCounts.set(tagline, (taglineCounts.get(tagline) || 0) + 1);
   }
   if ([...taglineCounts.values()].some(count => count >= 4)) throw new DeckQualityError('Слишком много карточек с одинаковым якорем.');
-  const filler = /появляется в нескольких эпизодах|имеет характерный внешний вид|известный персонаж/u;
-  if (normalized.flatMap(card => card.facts).filter(fact => filler.test(fact.toLocaleLowerCase('ru'))).length >= 3) throw new DeckQualityError('В колоде слишком много общих фактов.');
-
-  const allText = normalized.flatMap(card => [card.name, card.tagline, ...card.tags, card.summary, ...card.facts]).join(' ');
+  const allText = normalized.flatMap(card => [card.name, card.tagline, ...card.tags]).join(' ');
   const cyrillicCount = allText.match(/\p{Script=Cyrillic}/gu)?.length || 0;
   const letterCount = allText.match(/\p{L}/gu)?.length || 0;
   if (letterCount > 0 && cyrillicCount / letterCount < 0.65) throw new DeckQualityError('В колоде слишком много текста не на русском языке.');
@@ -192,15 +192,20 @@ function parseDeck(content: string, theme: string, targetCount: 16 | 24): Deck {
     let suffix = 2;
     while (usedIds.has(id)) id = `${base}-${suffix++}`;
     usedIds.add(id);
-    return { id, name: card.name, tagline: card.tagline, accentColor: factionPalette[0], tags: card.tags, dossier: { summary: card.summary, facts: card.facts } };
+    return { id, name: card.name, ...(card.enName ? { enName: card.enName } : {}), tagline: card.tagline, accentColor: factionPalette[0], tags: card.tags, dossier: { summary: card.tagline, facts: [] } };
   });
-  return { id: `ai-${slug(theme)}`, theme, cards: applyDeckColors(cards) };
+  const allowedKinds = new Set(['anime', 'tv', 'movie', 'game', 'person', 'other']);
+  const meta = {
+    kind: typeof payload.kind === 'string' && allowedKinds.has(payload.kind) ? payload.kind : 'other',
+    enTheme: typeof payload.enTheme === 'string' ? payload.enTheme.trim() : '',
+    fandomSlug: typeof payload.fandomSlug === 'string' && /^[a-z0-9-]+$/u.test(payload.fandomSlug) ? payload.fandomSlug : ''
+  };
+  return { id: `ai-${slug(theme)}`, theme, meta, cards: applyDeckColors(cards) };
 }
 
 function cardProperties() {
   return {
-    name: { type: 'string' }, tagline: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } },
-    dossier: { type: 'object', additionalProperties: false, required: ['summary', 'facts'], properties: { summary: { type: 'string' }, facts: { type: 'array', items: { type: 'string' } } } }
+    name: { type: 'string' }, enName: { type: 'string' }, tagline: { type: 'string' }, tags: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'string' } }
   };
 }
 
@@ -209,12 +214,13 @@ function schemaFormat(name: string, schema: Record<string, unknown>) {
 }
 
 const deckSchema: Record<string, unknown> = {
-  type: 'object', additionalProperties: false, required: ['theme', 'cards'], properties: {
-    theme: { type: 'string' }, cards: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'tagline', 'tags', 'dossier'], properties: cardProperties() } }
+  type: 'object', additionalProperties: false, required: ['theme', 'subtitle', 'kind', 'enTheme', 'fandomSlug', 'cards'], properties: {
+    theme: { type: 'string' }, subtitle: { type: 'string' }, kind: { type: 'string', enum: ['anime', 'tv', 'movie', 'game', 'person', 'other'] }, enTheme: { type: 'string' }, fandomSlug: { type: 'string' },
+    cards: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'enName', 'tagline', 'tags'], properties: cardProperties() } }
   }
 };
 const replacementSchema: Record<string, unknown> = {
-  type: 'object', additionalProperties: false, required: ['name', 'tagline', 'tags', 'dossier'], properties: cardProperties()
+  type: 'object', additionalProperties: false, required: ['name', 'enName', 'tagline', 'tags'], properties: cardProperties()
 };
 
 function parseSingleCard(content: string, theme: string, existingNames: string[], rejectedName: string): CharacterCard {
@@ -227,27 +233,22 @@ function parseSingleCard(content: string, theme: string, existingNames: string[]
   catch { throw new DeckQualityError('Модель вернула некорректный JSON карточки.'); }
   if (!parsed || typeof parsed !== 'object') throw new DeckQualityError('Модель вернула неверную карточку.');
   const item = parsed as Record<string, unknown>;
-  if (!nonEmpty(item.name) || !nonEmpty(item.tagline) || !Array.isArray(item.tags) || !item.dossier || typeof item.dossier !== 'object') throw new DeckQualityError('Карточка заполнена не полностью.');
+  if (!nonEmpty(item.name) || !nonEmpty(item.tagline) || !Array.isArray(item.tags)) throw new DeckQualityError('Карточка заполнена не полностью.');
   const name = item.name.replace(/\s+\([A-Za-z][A-Za-z0-9\s.'’\-]*\)\s*$/u, '').trim();
   if (isDuplicateCharacterName(name, [...existingNames, rejectedName])) throw new DeckQualityError('Модель повторила уже существующего персонажа.');
-  const tags = item.tags.filter(nonEmpty).slice(0, 3).map(tag => tag.trim().replace(/\p{L}/u, letter => letter.toLocaleUpperCase('ru')));
-  if (!tags.length) throw new DeckQualityError('У новой карточки отсутствуют теги.');
-  while (tags.length < 3) tags.push('Персонаж');
-  const dossier = item.dossier as Record<string, unknown>;
-  if (!nonEmpty(dossier.summary) || !Array.isArray(dossier.facts)) throw new DeckQualityError('Досье новой карточки заполнено неверно.');
-  const facts = dossier.facts.filter(nonEmpty).slice(0, 4).map(fact => fact.trim());
-  if (facts.length < 2) throw new DeckQualityError('В досье новой карточки должно быть не менее двух фактов.');
+  if (item.tags.length !== 3 || !item.tags.every(nonEmpty)) throw new DeckQualityError('У новой карточки должно быть ровно три тега.');
+  const tags = item.tags.map(tag => (tag as string).trim().replace(/\p{L}/u, letter => letter.toLocaleUpperCase('ru')));
+  if (tags.some(tag => !/\p{Script=Cyrillic}/u.test(tag)) || new Set(tags.map(normalize)).size !== 3) throw new DeckQualityError('Теги новой карточки должны быть тремя разными русскими признаками.');
+  if (tags.some(tag => placeholderTags.has(normalize(tag)))) throw new DeckQualityError('Новая карточка содержит пустой тег-заглушку.');
   const tagline = item.tagline.trim();
-  const summary = dossier.summary.trim();
-  const allText = [name, tagline, ...tags, summary, ...facts].join(' ');
+  const enName = typeof item.enName === 'string' ? item.enName.trim() : '';
+  const allText = [name, tagline, ...tags].join(' ');
   const cyrillicCount = allText.match(/\p{Script=Cyrillic}/gu)?.length || 0;
   const letterCount = allText.match(/\p{L}/gu)?.length || 0;
   if (letterCount > 0 && cyrillicCount / letterCount < 0.65) throw new DeckQualityError('В карточке слишком много текста не на русском языке.');
   const wordCount = tagline.split(/\s+/u).length;
   if (wordCount < 2 || wordCount > 4 || normalizePhraseForTagline(tagline) === normalizePhraseForTagline(name)) throw new DeckQualityError('Якорь новой карточки не даёт отличительной подсказки.');
-  const filler = /появляется в нескольких эпизодах|имеет характерный внешний вид|известный персонаж/u;
-  if (facts.some(fact => filler.test(normalize(fact)))) throw new DeckQualityError('В досье новой карточки обнаружен общий факт.');
-  return { id: `ai-${slug(name)}`, name, tagline, accentColor: factionPalette[0], tags, dossier: { summary, facts } };
+  return { id: `ai-${slug(name)}`, name, ...(enName ? { enName } : {}), tagline, accentColor: factionPalette[0], tags, dossier: { summary: tagline, facts: [] } };
 }
 
 function normalizePhraseForTagline(value: string): string { return normalize(value).replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/gu, ' ').trim(); }
@@ -392,12 +393,13 @@ async function runCascade<T>(theme: string, system: string, user: string, schema
 
 export async function generateDeck(theme: string, count: 16 | 24 = 16): Promise<{ deck: Deck; provider: Provider; model: string }> {
   const targetCount = count === 24 ? 24 : 16;
-  const prompt = `${systemPrompt.replace('Выбери 16 самых известных', `Верни ровно ${targetCount} разных канонических персонажей`).replace('summary — 1–2 предложения; facts — 3–4 коротких проверяемых факта.', '')}
+  const prompt = `${systemPrompt.replace('Выбери 16 самых известных', `Верни ровно ${targetCount} разных канонических персонажей`)}
 Форматируй ответ как компактный минифицированный JSON в одну строку, без отступов, переносов строк и лишних пробелов.
 ${canonScopeRule} ${distinctNamesRule}
-tagline — строго 2–4 слова. dossier.summary — одно короткое предложение максимум из 12 слов. dossier.facts — 2–3 кратких проверяемых факта по 4–8 слов каждый, без длинных фраз и абзацев.`;
+tagline — строго 2–4 слова.`;
   const startedAt = Date.now();
   const generated = await runCascade(theme, prompt, `Создай ровно ${targetCount} уникальных канонических персонажей строго по теме «${theme}».`, 'russian_guess_who_deck', deckSchema, candidate => candidate.provider === 'custom' ? targetCount === 24 ? 9500 : 6500 : targetCount === 24 ? candidate.provider === 'openrouter' ? 8000 : candidate.provider === 'gemini' ? 6800 : 5200 : candidate.provider === 'openrouter' ? 6500 : candidate.provider === 'gemini' ? 4500 : 3600, 18_000, content => parseDeck(content, theme, targetCount));
+  generated.result = await resolveAiDeckPortraits(generated.result);
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
   console.log(`[AI] Колода «${theme}» (${targetCount} карт) готова (${generated.provider} / ${generated.model} · ${elapsed}s${formatUsage(generated.usage)})`);
   return { deck: generated.result, provider: generated.provider, model: generated.model };
@@ -405,6 +407,7 @@ tagline — строго 2–4 слова. dossier.summary — одно коро
 
 export interface ReplaceDeckCardInput {
   theme: string;
+  meta?: Deck['meta'];
   existingNames: string[];
   rejectedName: string;
   existingGroups: string[];
@@ -416,12 +419,14 @@ export async function replaceDeckCard(input: ReplaceDeckCardInput): Promise<{ ca
   const system = `Ты заменяешь одну карточку в русскоязычной колоде «Угадай кто?». Создай ровно одного знакового, широко известного канонического персонажа темы «${input.theme}».
 ${canonScopeRule} ${distinctNamesRule}
 Строго запрещены персонаж «${input.rejectedName}», любое имя из списка уже занятых персонажей и псевдоним/альтер-эго существующего героя. Используй настоящее русское фанатское имя без английского оригинала в скобках и без буквального нелепого перевода.
-Верни только JSON {"name":string,"tagline":string,"tags":string[],"dossier":{"summary":string,"facts":string[]}} без id и accentColor. tagline — 2–4 слова, отдельная подсказка, не повторяющая имя. tags — ровно 3 коротких русских признака; предпочитай группу из существующих: ${input.existingGroups.join(', ') || 'выбери подходящую группе темы'}. Сохрани структуру тегов по подсказке: ${input.tagPatternHint?.join(' · ') || 'группа, пол, архетип или статус'}. summary — 1–2 предложения; facts — 3–4 конкретных проверяемых факта без общих фраз.`;
+Контекст франшизы: тип ${input.meta?.kind || 'other'}, английское название «${input.meta?.enTheme || ''}», поддомен Fandom «${input.meta?.fandomSlug || ''}».
+Верни только JSON {"name":string,"enName":string,"tagline":string,"tags":[string,string,string]} без id, accentColor, summary и facts. tagline — 2–4 слова, отдельная подсказка, не повторяющая имя. enName — каноническое английское имя персонажа либо пустая строка. tags — ровно 3 коротких русских признака; предпочитай группу из существующих: ${input.existingGroups.join(', ') || 'выбери подходящую группе темы'}. Сохрани структуру тегов по подсказке: ${input.tagPatternHint?.join(' · ') || 'группа, пол, архетип или статус'}.`;
   const user = `Замени персонажа «${input.rejectedName}» в теме «${input.theme}». Имена, которые уже есть на поле: ${input.existingNames.join(', ')}. Не используй ни одного из этих персонажей и не дублируй их под псевдонимом.`;
   const generated = await runCascade(input.theme, system, user, 'russian_guess_who_replacement', replacementSchema, candidate => candidate.provider === 'custom' ? 1500 : candidate.provider === 'openrouter' ? 1200 : 900, 10_000, content => parseSingleCard(content, input.theme, input.existingNames, input.rejectedName));
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
   console.log(`[AI] Замена карточки «${input.rejectedName}» -> «${generated.result.name}» (${generated.provider} / ${generated.model} · ${elapsed}s${formatUsage(generated.usage)})`);
-  return { card: generated.result, provider: generated.provider, model: generated.model };
+  const resolved = await resolveAiDeckPortraits({ id: `ai-${slug(input.theme)}`, theme: input.theme, meta: input.meta, cards: [generated.result] });
+  return { card: resolved.cards[0]!, provider: generated.provider, model: generated.model };
 }
 
 function formatUsage(usage?: TokenUsage): string {

@@ -11,6 +11,7 @@ import { cacheDeck, getCachedDeck } from './services/deckCache.js';
 import { applyDeckColors, generateDeck, replaceDeckCard } from './services/deckGenerator.js';
 import { attachRoomHandlers } from './services/rooms.js';
 import { applyCatalogPortraits } from './services/portraitService.js';
+import { resolveAiDeckPortraits } from './services/aiPortraitResolver.js';
 import type { CharacterCard, Deck } from './types.js';
 
 const app = express();
@@ -59,9 +60,8 @@ app.post('/api/decks/generate', async (req, res) => {
   const count = req.body?.count === 24 ? 24 : 16;
   const cached = getCachedDeck(theme, count);
   if (cached && !forceRefresh) {
-    const hasPortraits = cached.cards.some(card => Boolean(card.imageUrl));
-    const deck = { ...cached, cards: cached.cards.map(({ imageUrl: _imageUrl, ...card }) => card) };
-    if (hasPortraits) await cacheDeck(theme, deck, count);
+    const deck = await resolveAiDeckPortraits(cached);
+    await cacheDeck(theme, deck, count);
     return res.json({ deck, cached: true });
   }
   if (!allowAiRequest(req, 'generate', 12)) return res.status(429).json({ error: aiRateLimitMessage });
@@ -104,7 +104,14 @@ app.post('/api/decks/replace-card', async (req, res) => {
   }
   if (!allowAiRequest(req, 'replace', 25)) return res.status(429).json({ error: aiRateLimitMessage });
   try {
-    const generated = await replaceDeckCard({ theme, existingNames, rejectedName: target.name, existingGroups, tagPatternHint: target.tags });
+    const rawMeta = req.body?.meta;
+    const allowedKinds = new Set(['anime', 'tv', 'movie', 'game', 'person', 'other']);
+    const meta: Deck['meta'] = rawMeta && typeof rawMeta === 'object' ? {
+      ...(typeof rawMeta.kind === 'string' && allowedKinds.has(rawMeta.kind) ? { kind: rawMeta.kind } : {}),
+      ...(typeof rawMeta.enTheme === 'string' ? { enTheme: rawMeta.enTheme.slice(0, 100) } : {}),
+      ...(typeof rawMeta.fandomSlug === 'string' && /^[a-z0-9-]+$/u.test(rawMeta.fandomSlug) ? { fandomSlug: rawMeta.fandomSlug } : {})
+    } : undefined;
+    const generated = await replaceDeckCard({ theme, meta, existingNames, rejectedName: target.name, existingGroups, tagPatternHint: target.tags });
     const remainingIds = new Set((cards as CharacterCard[]).filter((_card, index) => index !== targetIndex).map(card => card.id));
     const baseId = generated.card.name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 48) || 'personazh';
     let cardId = baseId;
@@ -113,12 +120,12 @@ app.post('/api/decks/replace-card', async (req, res) => {
     const updatedCards = (cards as CharacterCard[]).slice();
     updatedCards[targetIndex] = { ...generated.card, id: cardId };
     const coloredCards = applyDeckColors(updatedCards);
-    const resultCards = deckId.startsWith('ai-') ? coloredCards.map(({ imageUrl: _imageUrl, ...card }) => card) : coloredCards;
+    const resultCards = coloredCards;
     const newCard = resultCards[targetIndex];
     const deckSize = req.body?.count === 24 || coloredCards.length > 16 ? 24 : 16;
     const cached = getCachedDeck(theme, deckSize);
     if (deckId.startsWith('ai-') || cached) {
-      const updatedDeck: Deck = { id: deckId || cached?.id || `ai-${baseId}`, theme, cards: resultCards };
+      const updatedDeck: Deck = { id: deckId || cached?.id || `ai-${baseId}`, theme, ...(meta ? { meta } : cached?.meta ? { meta: cached.meta } : {}), cards: resultCards };
       await cacheDeck(theme, updatedDeck, deckSize);
     }
     return res.json({ card: newCard, cards: resultCards, source: generated.model });
