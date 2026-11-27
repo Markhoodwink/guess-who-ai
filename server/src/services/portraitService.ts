@@ -130,11 +130,13 @@ export function applyCatalogPortraits(containerId: string, cards: CharacterCard[
   const catalog = getCatalogPortraits();
   const manual = getManualPortraits();
   return cards.map(card => {
-    if (card.imageUrl) return card;
     const keys = [catalogKeyFor(containerId, card.name)];
     if (containerId.trim().toLocaleLowerCase('en-US') === 'all-musicians') keys.push(catalogKeyFor('us-rap', card.name), catalogKeyFor('ru-rap', card.name));
     const isLocalPortrait = (value: string | undefined): value is string => Boolean(value && /^\/portraits\/[a-z0-9/_-]+\.(?:avif|gif|jpe?g|png|webp)$/i.test(value) && validPortrait(value));
-    const localUrl = keys.map(key => manual[key] || catalog[key]).find(isLocalPortrait);
+    if (card.imageUrl && isLocalPortrait(card.imageUrl)) return card;
+    const localUrl = keys.flatMap(key => [manual[key], catalog[key]]).find(isLocalPortrait);
+    if (localUrl) return { ...card, imageUrl: localUrl, imageStyle: 'portrait' as const };
+    if (card.imageUrl) return card;
     const manualUrl = keys.map(key => manual[key]).find((value): value is string => Boolean(value && (/^https:\/\//i.test(value) || isLocalPortrait(value)) && validPortrait(value)));
     const catalogUrl = keys.map(key => catalog[key]).find((value): value is string => Boolean(value && validPortrait(value)));
     const imageUrl = localUrl || manualUrl || catalogUrl;
