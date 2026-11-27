@@ -153,7 +153,7 @@ export function attachRoomHandlers(io: Server): void {
       if (Array.isArray(payload.cards)) {
         if (payload.cards.length !== room.deck.cards.length || !payload.cards.every(validCharacterCard)) return acknowledge(ack, { ok: false, error: 'Состав обновлённой колоды не совпадает с комнатой.' });
         const cards = payload.cards as CharacterCard[];
-        if (cards[oldIndex].id !== payload.newCard.id || cards.some(card => card.id === payload.oldCardId)) return acknowledge(ack, { ok: false, error: 'Новая карточка не совпадает с обновлённой колодой.' });
+        if (cards[oldIndex].id !== payload.newCard.id || cards.some((card, index) => index !== oldIndex && card.id === payload.oldCardId)) return acknowledge(ack, { ok: false, error: 'Новая карточка не совпадает с обновлённой колодой.' });
         room.deck.cards = applyDeckColors(cards);
       } else {
         room.deck.cards[oldIndex] = payload.newCard;

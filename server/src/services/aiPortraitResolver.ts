@@ -408,9 +408,9 @@ async function serperImageCandidates(query: string, apiKey: string, signal: Abor
   return urls;
 }
 
-async function bingImageCandidates(query: string, signal: AbortSignal): Promise<string[]> {
+async function bingImageCandidates(query: string, signal: AbortSignal, first = 1, count = 8): Promise<string[]> {
   if (signal.aborted) return [];
-  const url = `https://www.bing.com/images/async?q=${encodeURIComponent(query)}&first=1&count=8&adlt=moderate`;
+  const url = `https://www.bing.com/images/async?q=${encodeURIComponent(query)}&first=${first}&count=${count}&adlt=moderate`;
   try {
     const response = await fetch(url, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(3500)]),
@@ -539,7 +539,7 @@ function deduplicateDeckImages(cards: CharacterCard[], exactMatches: Set<number>
   }
 }
 
-export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
+export async function resolveAiDeckPortraits(deck: Deck, options?: { excludeUrls?: string[] }): Promise<Deck> {
   const meta: PortraitMeta = deck.meta ?? {};
   const kind = (['anime', 'tv', 'movie', 'game', 'person', 'other'].includes(meta.kind || '') ? meta.kind : 'other') as SourceKind;
   const enTheme = meta.enTheme?.trim() || '';
@@ -547,10 +547,14 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
   const exactMatches = new Set<number>();
   const pending: WikiRequest[] = [];
   const keys = new Map<number, string>();
+  const excludedIdentities = new Set<string>();
+  for (const url of options?.excludeUrls ?? []) {
+    if (url) for (const id of imageIdentity(url)) excludedIdentities.add(id);
+  }
 
   for (const [index, card] of cards.entries()) {
     const local = localPortrait(card);
-    if (local) {
+    if (local && !imageIdentity(local.url).some(id => excludedIdentities.has(id))) {
       cards[index] = { ...card, imageUrl: local.url, imageStyle: local.imageStyle || card.imageStyle || 'portrait' };
       exactMatches.add(index);
       continue;
@@ -561,9 +565,14 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
     keys.set(index, key);
     const cached = cachedPortrait(key);
     if (cached !== undefined) {
-      if (cached) {
+      if (cached && !imageIdentity(cached.url).some(id => excludedIdentities.has(id))) {
         cards[index] = { ...cards[index]!, imageUrl: cached.url, imageStyle: 'portrait' };
         if (cached.exactTitle) exactMatches.add(index);
+      } else if (!cached) {
+        continue;
+      } else {
+        pending.push({ index, title: card.name, card });
+        continue;
       }
       continue;
     }
@@ -582,12 +591,13 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
   // Масштабируем бюджет времени: 24 карточки получают больше времени на поиск
   const totalBudget = cards.length > 16 ? 20000 : 12000;
   const timer = setTimeout(() => { expired = true; controller.abort(); finishAtDeadline(); }, totalBudget);
-  const usedIdentities = new Set<string>();
+  const usedIdentities = new Set<string>(excludedIdentities);
   for (const card of cards) {
     if (card.imageUrl) for (const id of imageIdentity(card.imageUrl)) usedIdentities.add(id);
   }
   const record = (index: number, match: PortraitMatch | null) => {
     if (expired || !match || !imageIsPortrait(match.url)) return;
+    if (imageIdentity(match.url).some(id => excludedIdentities.has(id))) return;
     for (const id of imageIdentity(match.url)) usedIdentities.add(id);
     cards[index] = { ...cards[index]!, imageUrl: match.url, imageStyle: 'portrait' };
     if (match.exactTitle) exactMatches.add(index);
@@ -697,4 +707,59 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
     if (card.imageUrl) card.imageUrl = wrapProxyImageUrl(card.imageUrl);
   }
   return { ...deck, cards };
+}
+
+export async function findNextPortraitPhoto(input: {
+  topic: string;
+  name: string;
+  enName?: string;
+  excludeUrls?: string[];
+}): Promise<string | null> {
+  const excluded = new Set<string>();
+  for (const url of input.excludeUrls ?? []) {
+    if (url) for (const id of imageIdentity(url)) excluded.add(id);
+  }
+  const topic = input.topic.trim();
+  const name = input.name.trim();
+  const enName = input.enName?.trim() || '';
+  if (!name && !enName) return null;
+
+  const topicWords = topic.split(/\s+/u).filter(Boolean).length;
+  const isProduct = productThemeRe.test(topic);
+  const allowBookOrStamp = bookOrStampThemeRe.test(topic);
+  const queries: Array<{ q: string; first: number }> = [];
+  if (enName) {
+    queries.push({ q: enName, first: 1 });
+    if (topic && topicWords <= 3) queries.push({ q: `${enName} ${topic}`, first: 1 });
+  }
+  if (name) {
+    queries.push({ q: topic && topicWords <= 3 ? `${name} ${topic}` : name, first: 1 });
+    if (topic && topicWords <= 3) queries.push({ q: name, first: 1 });
+  }
+  const primaryQuery = enName || name;
+  queries.push({ q: primaryQuery, first: 17 });
+
+  const seenQueries = new Set<string>();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    for (const { q, first } of queries) {
+      if (controller.signal.aborted) break;
+      const key = `${first}:${q.toLowerCase()}`;
+      if (seenQueries.has(key)) continue;
+      seenQueries.add(key);
+      const candidates = await bingImageCandidates(q, controller.signal, first, 16);
+      for (const candidate of candidates) {
+        if (!imageIsPortrait(candidate)) continue;
+        if (!allowBookOrStamp && !isProduct && rejectedBingCandidateRe.test(candidate)) continue;
+        if (!isProduct && /(?:ozon|wildberries)/iu.test(candidate)) continue;
+        if (imageIdentity(candidate).some(id => excluded.has(id))) continue;
+        return wrapProxyImageUrl(candidate);
+      }
+    }
+    return null;
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
 }

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, LoaderCircle, Lock, LogOut, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
-import type { CommunityDeck, CommunitySubmission, Deck } from '../types';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, ChevronUp, LoaderCircle, Lock, LogOut, RefreshCw, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
+import type { CharacterCard, CommunityDeck, CommunitySubmission, Deck } from '../types';
 import { CardAvatar } from './CardAvatar';
 
 const ADMIN_SESSION_KEY = 'guess-who-admin-password';
@@ -38,6 +38,8 @@ export function AdminModal({ open, onClose, activeDeck, onCommunityUpdated }: Ad
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [titleEdits, setTitleEdits] = useState<Record<string, string>>({});
   const [directTitle, setDirectTitle] = useState(activeDeck.theme);
+  const [photoBusyKey, setPhotoBusyKey] = useState<string | null>(null);
+  const triedPhotosRef = useRef<Record<string, string[]>>({});
 
   useEffect(() => {
     setDirectTitle(activeDeck.theme);
@@ -149,6 +151,49 @@ export function AdminModal({ open, onClose, activeDeck, onCommunityUpdated }: Ad
       setActionError(error instanceof Error ? error.message : 'Ошибка при отклонении.');
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleSubmissionNextPhoto = async (sub: CommunitySubmission, card: CharacterCard) => {
+    const key = `${sub.id}:${card.id}`;
+    if (photoBusyKey) return;
+    setPhotoBusyKey(key);
+    setActionError('');
+    const tried = triedPhotosRef.current[key] || [];
+    if (card.imageUrl && !tried.includes(card.imageUrl)) {
+      triedPhotosRef.current[key] = [...tried, card.imageUrl];
+    }
+    const excludeUrls = Array.from(new Set([
+      ...(card.imageUrl ? [card.imageUrl] : []),
+      ...(triedPhotosRef.current[key] || []),
+      ...sub.cards.map(item => item.imageUrl).filter((url): url is string => Boolean(url)),
+    ]));
+    try {
+      const topic = (titleEdits[sub.id] ?? sub.title).trim() || sub.title;
+      const photoResp = await fetch('/api/decks/next-photo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic, name: card.name, enName: card.enName, excludeUrls }),
+      });
+      const photoData = (await photoResp.json()) as { imageUrl?: string; error?: string };
+      if (!photoResp.ok || !photoData.imageUrl) {
+        throw new Error(photoData.error || 'Не удалось найти другое фото.');
+      }
+      triedPhotosRef.current[key] = [...(triedPhotosRef.current[key] || []), photoData.imageUrl];
+      const saveResp = await fetch(`/api/admin/submissions/${encodeURIComponent(sub.id)}/card-photo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
+        body: JSON.stringify({ cardId: card.id, imageUrl: photoData.imageUrl }),
+      });
+      const saveData = (await saveResp.json()) as { submission?: CommunitySubmission; error?: string };
+      if (!saveResp.ok || !saveData.submission) {
+        throw new Error(saveData.error || 'Не удалось сохранить новое фото.');
+      }
+      setSubmissions(prev => prev.map(item => item.id === sub.id ? saveData.submission! : item));
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Ошибка обновления фото.');
+    } finally {
+      setPhotoBusyKey(null);
     }
   };
 
@@ -401,24 +446,37 @@ export function AdminModal({ open, onClose, activeDeck, onCommunityUpdated }: Ad
 
                         {expanded && (
                           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3 sm:grid-cols-4">
-                            {sub.cards.map(card => (
-                              <div key={card.id} className="overflow-hidden rounded-lg border border-white/[.08] bg-[#151821] p-2">
-                                <div className="mb-1.5 flex items-center gap-2">
-                                  <CardAvatar
-                                    src={card.imageUrl}
-                                    alt={card.name}
-                                    size="sm"
-                                    imageStyle={card.imageStyle}
-                                    accentColor={card.accentColor}
-                                    showPlaceholder
-                                  />
-                                  <div className="min-w-0">
-                                    <p className="truncate text-xs font-bold text-white">{card.name}</p>
-                                    <p className="truncate text-[10px] text-slate-400">{card.tagline}</p>
+                            {sub.cards.map(card => {
+                              const cardKey = `${sub.id}:${card.id}`;
+                              const isPhotoBusy = photoBusyKey === cardKey;
+                              return (
+                                <div key={card.id} className="flex flex-col justify-between overflow-hidden rounded-lg border border-white/[.08] bg-[#151821] p-2">
+                                  <div className="mb-1.5 flex items-center gap-2">
+                                    <CardAvatar
+                                      src={card.imageUrl}
+                                      alt={card.name}
+                                      size="sm"
+                                      imageStyle={card.imageStyle}
+                                      accentColor={card.accentColor}
+                                      showPlaceholder
+                                    />
+                                    <div className="min-w-0">
+                                      <p className="truncate text-xs font-bold text-white">{card.name}</p>
+                                      <p className="truncate text-[10px] text-slate-400">{card.tagline}</p>
+                                    </div>
                                   </div>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || photoBusyKey !== null}
+                                    onClick={() => void handleSubmissionNextPhoto(sub, card)}
+                                    className="mt-1 flex w-full items-center justify-center gap-1 rounded-md border border-white/10 bg-white/[.04] px-2 py-1 text-[10px] font-semibold text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-50"
+                                  >
+                                    {isPhotoBusy ? <LoaderCircle size={11} className="animate-spin" /> : <RefreshCw size={11} />}
+                                    Другое фото
+                                  </button>
                                 </div>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </article>

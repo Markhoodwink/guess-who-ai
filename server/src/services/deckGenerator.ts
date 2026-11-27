@@ -467,6 +467,7 @@ export interface ReplaceDeckCardInput {
   rejectedName: string;
   existingGroups: string[];
   tagPatternHint?: string[];
+  excludeImageUrls?: string[];
 }
 
 export async function replaceDeckCard(input: ReplaceDeckCardInput): Promise<{ card: CharacterCard; provider: Provider; model: string }> {
@@ -482,7 +483,10 @@ ${canonScopeRule} ${distinctNamesRule}
   console.log(`[AI] Замена карточки «${input.rejectedName}» -> «${generated.result.name}» (${generated.provider} / ${generated.model} · ${elapsed}s${formatUsage(generated.usage)})`);
   let card = generated.result;
   try {
-    const resolved = await resolveAiDeckPortraits({ id: `ai-${slug(input.theme)}`, theme: input.theme, meta: input.meta, cards: [generated.result] });
+    const resolved = await resolveAiDeckPortraits(
+      { id: `ai-${slug(input.theme)}`, theme: input.theme, meta: input.meta, cards: [generated.result] },
+      { excludeUrls: input.excludeImageUrls }
+    );
     card = resolved.cards[0] ?? generated.result;
   } catch (error) {
     console.warn('[AI] Ошибка подбора портрета при замене карточки, возвращаем монограмму:', error instanceof Error ? error.message : String(error));

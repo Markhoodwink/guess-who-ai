@@ -11,7 +11,7 @@ import { cacheDeck, getCachedDeck } from './services/deckCache.js';
 import { applyDeckColors, generateDeck, replaceDeckCard } from './services/deckGenerator.js';
 import { attachRoomHandlers } from './services/rooms.js';
 import { applyCatalogPortraits } from './services/portraitService.js';
-import { resolveAiDeckPortraits } from './services/aiPortraitResolver.js';
+import { findNextPortraitPhoto, resolveAiDeckPortraits } from './services/aiPortraitResolver.js';
 import { fetchProxiedImage } from './services/imageProxy.js';
 import {
   approveSubmission,
@@ -25,6 +25,7 @@ import {
   publishDirectDeck,
   readCommunityPortrait,
   rejectSubmission,
+  updateSubmissionCardPhoto,
   validateCommunityDeckPayload,
 } from './services/communityStore.js';
 import type { CharacterCard, Deck } from './types.js';
@@ -172,7 +173,10 @@ app.post('/api/decks/replace-card', async (req, res) => {
       ...(typeof rawMeta.enTheme === 'string' ? { enTheme: rawMeta.enTheme.slice(0, 100) } : {}),
       ...(typeof rawMeta.fandomSlug === 'string' && /^[a-z0-9-]+$/u.test(rawMeta.fandomSlug) ? { fandomSlug: rawMeta.fandomSlug } : {})
     } : undefined;
-    const generated = await replaceDeckCard({ theme, meta, existingNames, rejectedName: target.name, existingGroups, tagPatternHint: target.tags });
+    const excludeImageUrls = (cards as CharacterCard[])
+      .map(card => card.imageUrl)
+      .filter((url): url is string => typeof url === 'string' && url.length > 0);
+    const generated = await replaceDeckCard({ theme, meta, existingNames, rejectedName: target.name, existingGroups, tagPatternHint: target.tags, excludeImageUrls });
     const remainingIds = new Set((cards as CharacterCard[]).filter((_card, index) => index !== targetIndex).map(card => card.id));
     const baseId = generated.card.name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 48) || 'personazh';
     let cardId = baseId;
@@ -194,6 +198,25 @@ app.post('/api/decks/replace-card', async (req, res) => {
     const status = typeof error === 'object' && error && 'status' in error ? Number(error.status) : 502;
     const message = error instanceof Error ? error.message : 'Не удалось заменить карточку.';
     return res.status(status >= 400 && status < 600 ? status : 502).json({ error: message });
+  }
+});
+app.post('/api/decks/next-photo', async (req, res) => {
+  const topic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : '';
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const enName = typeof req.body?.enName === 'string' ? req.body.enName.trim() : undefined;
+  const excludeUrls = Array.isArray(req.body?.excludeUrls)
+    ? req.body.excludeUrls.filter((url: unknown): url is string => typeof url === 'string' && url.length > 0).slice(0, 100)
+    : [];
+  if (!name && !enName) return res.status(400).json({ error: 'Не указано имя карточки для поиска фото.' });
+  try {
+    const imageUrl = await findNextPortraitPhoto({ topic, name, enName, excludeUrls });
+    if (!imageUrl) {
+      return res.status(404).json({ error: 'Больше не удалось найти других подходящих фото.' });
+    }
+    return res.json({ imageUrl });
+  } catch (error) {
+    console.warn('[Portraits] Ошибка поиска следующего фото:', error instanceof Error ? error.message : String(error));
+    return res.status(502).json({ error: 'Не удалось загрузить другое фото.' });
   }
 });
 app.get('/api/community-portraits/:deckId/:file', async (req, res) => {
@@ -229,6 +252,14 @@ app.post('/api/admin/submissions/:id/approve', requireAdmin, async (req, res) =>
   const deck = await approveSubmission(String(req.params.id), titleOverride);
   if (!deck) return res.status(404).json({ error: 'Заявка не найдена.' });
   return res.json({ ok: true, deck });
+});
+app.post('/api/admin/submissions/:id/card-photo', requireAdmin, async (req, res) => {
+  const cardId = typeof req.body?.cardId === 'string' ? req.body.cardId.trim() : '';
+  const imageUrl = typeof req.body?.imageUrl === 'string' ? req.body.imageUrl.trim() : '';
+  if (!cardId || !imageUrl) return res.status(400).json({ error: 'Не указаны карточка или адрес фото.' });
+  const submission = await updateSubmissionCardPhoto(String(req.params.id), cardId, imageUrl);
+  if (!submission) return res.status(404).json({ error: 'Заявка или карточка не найдена.' });
+  return res.json({ ok: true, submission });
 });
 app.post('/api/admin/submissions/:id/reject', requireAdmin, async (req, res) => {
   const removed = await rejectSubmission(String(req.params.id));

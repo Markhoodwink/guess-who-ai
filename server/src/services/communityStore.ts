@@ -330,6 +330,23 @@ export async function approveSubmission(id: string, titleOverride?: string): Pro
   return deck;
 }
 
+export async function updateSubmissionCardPhoto(
+  id: string,
+  cardId: string,
+  imageUrl: string,
+): Promise<CommunitySubmission | null> {
+  const submission = submissions.get(id);
+  if (!submission) return null;
+  const idx = submission.cards.findIndex(card => card.id === cardId);
+  if (idx < 0) return null;
+  const nextCards = submission.cards.slice();
+  nextCards[idx] = { ...nextCards[idx]!, imageUrl, imageStyle: nextCards[idx]!.imageStyle || 'portrait' };
+  const updated: CommunitySubmission = { ...submission, cards: nextCards };
+  submissions.set(id, updated);
+  await persistSubmissions();
+  return updated;
+}
+
 export async function rejectSubmission(id: string): Promise<boolean> {
   if (!submissions.delete(id)) return false;
   await persistSubmissions();
