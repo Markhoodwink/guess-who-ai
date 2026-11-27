@@ -433,29 +433,59 @@ async function bingImageCandidates(query: string, signal: AbortSignal): Promise<
   }
 }
 
-const rejectedBingCandidateRe = /(?:litres|labirint|ozon|wildberries|goodreads|book|cover|novel|stamp|postage|марка|обложка|книга)/iu;
+const rejectedBingCandidateRe = /(?:litres|labirint|goodreads|book[_-]cover|novel[_-]cover|stamp[_-]collection|postage|марка_книга|обложка_книга)/iu;
 const bookOrStampThemeRe = /(?:книг|роман|постер|афиш|марк|book|novel|poster|stamp)/iu;
+const productThemeRe = /(?:мыл|гель|бомбочк|свеч|ластик|брелок|чехол|подушк|кресл|коврик|слайм|пенопласт|восков|стеклянн|глиняный|магнит|ручк|блокнот|закладк|копилк|ночник|салфетк|soap|gel|bomb|candle|eraser|keychain|case|pillow|chair|rug|slime|foam|wax|glass|clay|magnet|pen|notebook|bookmark|piggy|night[- ]light|napkin)/iu;
 
 async function universalImageSearch(card: CharacterCard, kind: SourceKind, theme: string, enTheme: string, usedIdentities: Set<string>, signal: AbortSignal): Promise<PortraitMatch | null> {
   if (signal.aborted) return null;
+  const isFranchise = fictionalKinds.has(kind);
+  const themeWordCount = (enTheme || theme).split(/\s+/u).filter(Boolean).length;
+  const isProductTheme = productThemeRe.test(`${theme} ${enTheme}`);
+  // Для длинных описательных тем (>3 слов) и не-франшиз тема не помогает — ищем только по имени.
+  const useThemeInQuery = isFranchise || themeWordCount <= 3;
   const primaryName = card.enName?.trim() || card.name;
-  const themeContext = (card.enName?.trim() ? enTheme || theme : theme || enTheme).trim();
+  const themeContext = useThemeInQuery ? (card.enName?.trim() ? enTheme || theme : theme || enTheme).trim() : '';
   const baseQuery = themeContext ? `${primaryName} ${themeContext}` : primaryName;
-  const query = fictionalKinds.has(kind) && !/\bcharacter\b/iu.test(baseQuery)
+  const query = isFranchise && !/\bcharacter\b/iu.test(baseQuery)
     ? `${baseQuery} character`
     : baseQuery;
   const allowBookOrStamp = bookOrStampThemeRe.test(`${theme} ${enTheme}`);
+  // Для товарных тем ozon/wildberries — допустимые источники
+  const allowProductSites = isProductTheme;
   const serperKey = process.env.SERPER_API_KEY?.trim();
-  const candidates = serperKey
-    ? await serperImageCandidates(query, serperKey, signal)
-    : await bingImageCandidates(query, signal);
-  for (const candidate of candidates) {
-    if (!imageIsPortrait(candidate)) continue;
-    if (!allowBookOrStamp && rejectedBingCandidateRe.test(candidate)) continue;
-    const identities = imageIdentity(candidate);
-    if (identities.some(id => usedIdentities.has(id))) continue;
-    for (const id of identities) usedIdentities.add(id);
-    return { url: candidate, exactTitle: false };
+
+  const tryFrom = async (q: string): Promise<PortraitMatch | null> => {
+    if (signal.aborted) return null;
+    const candidates = serperKey
+      ? await serperImageCandidates(q, serperKey, signal)
+      : await bingImageCandidates(q, signal);
+    for (const candidate of candidates) {
+      if (!imageIsPortrait(candidate)) continue;
+      if (!allowBookOrStamp && !allowProductSites && rejectedBingCandidateRe.test(candidate)) continue;
+      // Блокируем ozon/wildberries только для нетоварных тем
+      if (!allowProductSites && /(?:ozon|wildberries)/iu.test(candidate)) continue;
+      const identities = imageIdentity(candidate);
+      if (identities.some(id => usedIdentities.has(id))) continue;
+      for (const id of identities) usedIdentities.add(id);
+      return { url: candidate, exactTitle: false };
+    }
+    return null;
+  };
+
+  const firstResult = await tryFrom(query);
+  if (firstResult) return firstResult;
+
+  // Второй проход: альтернативное имя или имя без темы
+  if (signal.aborted) return null;
+  const alternateName = useThemeInQuery && card.enName?.trim()
+    ? card.name  // пробуем русское имя без темы
+    : (!useThemeInQuery && card.enName?.trim() ? card.enName.trim() : null);
+  if (alternateName && alternateName !== primaryName) {
+    const retryQuery = isFranchise && !/\bcharacter\b/iu.test(alternateName)
+      ? `${alternateName} character`
+      : alternateName;
+    return tryFrom(retryQuery);
   }
   return null;
 }
@@ -549,7 +579,9 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
   let expired = false;
   let finishAtDeadline = () => {};
   const deadline = new Promise<void>(resolve => { finishAtDeadline = resolve; });
-  const timer = setTimeout(() => { expired = true; controller.abort(); finishAtDeadline(); }, 8000);
+  // Масштабируем бюджет времени: 24 карточки получают больше времени на поиск
+  const totalBudget = cards.length > 16 ? 20000 : 12000;
+  const timer = setTimeout(() => { expired = true; controller.abort(); finishAtDeadline(); }, totalBudget);
   const usedIdentities = new Set<string>();
   for (const card of cards) {
     if (card.imageUrl) for (const id of imageIdentity(card.imageUrl)) usedIdentities.add(id);

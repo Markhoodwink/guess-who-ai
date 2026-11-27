@@ -96,6 +96,24 @@ const samples: Sample[] = [
       ['Грампи Кэт', 'Grumpy Cat'], ['Нян-кэт', 'Nyan Cat'],
       ['Кот-плакса', 'Crying Cat meme'], ['Кот за столом', 'Smudge the Cat']
     ]
+  },
+  {
+    id: 'smoke-inedible-24', theme: 'самые вкусные на вид несъедобные вещи',
+    meta: { kind: 'other', enTheme: '', fandomSlug: '' }, required: 16,
+    people: [
+      ['Мыло ручной работы', 'handmade soap'], ['Гель для душа', 'shower gel'],
+      ['Бомбочка для ванны', 'bath bomb'], ['Свеча-пирожное', 'candle cake'],
+      ['Ластик-пончик', 'donut eraser'], ['Брелок-макарон', 'macaron keychain'],
+      ['Чехол-бургер', 'burger phone case'], ['Подушка-зефир', 'marshmallow pillow'],
+      ['Кресло-печенье', 'cookie chair'], ['Коврик-пицца', 'pizza rug'],
+      ['Слайм-мороженое', 'ice cream slime'], ['Пенопластовый торт', 'foam cake'],
+      ['Восковой фрукт', 'wax fruit'], ['Стеклянный леденец', 'glass candy'],
+      ['Глиняный круассан', 'clay croissant'], ['Магнит-суши', 'sushi magnet'],
+      ['Скрепка-макарон', 'macaron paper clip'], ['Ручка-мороженое', 'ice cream pen'],
+      ['Блокнот-вафля', 'waffle notebook'], ['Закладка-шоколад', 'chocolate bookmark'],
+      ['Копилка-арбуз', 'watermelon piggy bank'], ['Ночник-кекс', 'cupcake night light'],
+      ['Салфетка-тортилья', 'tortilla napkin'], ['Мыло-пирожное', 'pastry soap']
+    ]
   }
 ];
 
@@ -152,7 +170,7 @@ for (const sample of samples) {
       }
     }
   }
-  if (sample.id === 'smoke-fortnite' || sample.id === 'smoke-bcs' || sample.id === 'smoke-nationalities' || sample.id === 'smoke-fruits' || sample.id === 'smoke-cat-memes') {
+  if (sample.id === 'smoke-fortnite' || sample.id === 'smoke-bcs' || sample.id === 'smoke-nationalities' || sample.id === 'smoke-fruits' || sample.id === 'smoke-cat-memes' || sample.id === 'smoke-inedible-24') {
     for (const card of deck.cards) {
       console.log(`  ${sample.id}: ${card.name} -> ${card.imageUrl || '(монограмма)'}`);
     }
