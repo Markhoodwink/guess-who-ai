@@ -51,7 +51,7 @@ try {
   // Отсутствующий или повреждённый кэш не мешает запуску.
 }
 const blockedHosts = ['dzcdn.net', 'deezer.com', 'yt3.googleusercontent.com'];
-const nonPortraitFile = /(?:collage|poster|logo|flag|map|icon|stub|diagram|coat[_ -]?of[_ -]?arms|emblem|cat[_ -]?poster|placeholder|wiki-wordmark)/iu;
+const nonPortraitFile = /(?:collage|poster|book[_ -]?cover|(?:^|[_\s-])cover(?:[_\s.-]|$)|stamp|postage|novel|dvd|album|logo|flag|map|icon|stub|diagram|coat[_ -]?of[_ -]?arms|emblem|cat[_ -]?poster|placeholder|wiki-wordmark)/iu;
 const genericSearchTokens = new Set(['кошка', 'кошки', 'кот', 'коты', 'порода', 'породы', 'вид', 'виды', 'спорт', 'спорта', 'спортивный', 'футбол', 'футбола', 'игра', 'игры', 'команда', 'страна', 'страны', 'человек', 'люди', 'cat', 'cats', 'breed', 'breeds', 'sport', 'sports', 'football', 'game', 'games', 'country', 'person', 'people']);
 const fictionalKinds = new Set<SourceKind>(['tv', 'movie', 'game', 'anime']);
 const themeStopTokens = new Set([
@@ -208,11 +208,19 @@ function isRejectedRealWorldPage(page: WikiPage): boolean {
 
 const rejectedOtherMediaRe = /(?<![\p{L}\p{N}])(?:фильм[\p{L}\p{N}]*|кинолент[\p{L}\p{N}]*|телесериал[\p{L}\p{N}]*|мультфильм[\p{L}\p{N}]*|музыкальн[\p{L}\p{N}]* (?:альбом|групп)|альбом[\p{L}\p{N}]*|песн[\p{L}\p{N}]*|сингл[\p{L}\p{N}]*|баскетболист[\p{L}\p{N}]*|basketball player|nba|feature film|animated film|television series|studio album|debut album|song by|single by|rock band|pop band)(?![\p{L}\p{N}])/iu;
 const mediaOrSportThemeRe = /(?:фильм|кино|сериал|музык|песн|альбом|спорт|баскетбол|футбол|хоккей|теннис|film|movie|cinema|series|music|song|album|sport|basketball|football|soccer)/iu;
+const foodOrFruitThemeRe = /(?:фрукт|ягод|овощ|блюд|еда|кухн|десерт|напит|fruit|food|dish|cuisine|dessert|drink|vegetable)/iu;
+const rejectedFoodHomonymRe = /(?<![\p{L}\p{N}])(?:city in|town in|village in|province|municipality|river in|district in|island in|politician|actor|writer|filmmaker|author|novelist|novel by|book by|album|film|movie|город в|деревня в|провинци[\p{L}\p{N}]*|муниципалитет[\p{L}\p{N}]*|река в|округ в|район[\p{L}\p{N}]*|писател[\p{L}\p{N}]*|актер|политик|роман |книга |альбом|фильм)(?![\p{L}\p{N}])/iu;
+const animalOrMemeThemeRe = /(?:кот|котик|кошк|собак|животн|звер|мем|cat|cats|dog|animal|meme|pets)/iu;
+const rejectedAnimalHomonymRe = /(?<![\p{L}\p{N}])(?:sociologist|philosopher|writer|author|novelist|politician|actor|filmmaker|born \d{4}|род\. \d{4}|социолог|философ|писател[\p{L}\p{N}]*|политик|актер|роман |novel by|book by|книга |television series|tv series|телесериал|фильм|film |movie|radio tower|радиомачт[\p{L}\p{N}]*|радиовышк[\p{L}\p{N}]*|military medal|medal|медаль|орден)(?![\p{L}\p{N}])/iu;
 
 function isRejectedOtherHomonym(page: WikiPage, context: WikiContext): boolean {
-  if (mediaOrSportThemeRe.test(`${context.theme} ${context.enTheme}`)) return false;
+  const themeStr = `${context.theme} ${context.enTheme}`;
   const combined = normalizeText([page.description, page.extract].filter(Boolean).join(' '));
-  return Boolean(combined && rejectedOtherMediaRe.test(combined));
+  if (!combined) return false;
+  if (foodOrFruitThemeRe.test(themeStr) && rejectedFoodHomonymRe.test(combined)) return true;
+  if (animalOrMemeThemeRe.test(themeStr) && rejectedAnimalHomonymRe.test(combined)) return true;
+  if (mediaOrSportThemeRe.test(themeStr)) return false;
+  return rejectedOtherMediaRe.test(combined);
 }
 
 function pageMatch(page: WikiPage, exactTitles: string[], card: CharacterCard, context?: WikiContext): PortraitMatch | null {
@@ -261,7 +269,7 @@ async function wikipediaBatch(language: 'ru' | 'en', requests: WikiRequest[], si
       piprop: 'thumbnail',
       pithumbsize: '500',
       pilicense: 'any',
-      ...(needsContext ? { exintro: '1', exchars: '220', explaintext: '1', exlimit: 'max' } : {}),
+      ...(needsContext ? { exintro: '1', exchars: '180', explaintext: '1', exlimit: 'max' } : {}),
       redirects: '1',
       format: 'json',
       titles: batch.map(request => request.title).join('|')
@@ -308,7 +316,7 @@ async function wikipediaSearch(language: 'ru' | 'en', request: WikiRequest, sign
       piprop: 'thumbnail',
       pithumbsize: '500',
       pilicense: 'any',
-      ...(needsContext ? { exintro: '1', exchars: '220', explaintext: '1', exlimit: 'max' } : {}),
+      ...(needsContext ? { exintro: '1', exchars: '180', explaintext: '1', exlimit: 'max' } : {}),
       redirects: '1',
       format: 'json'
     });
@@ -425,17 +433,25 @@ async function bingImageCandidates(query: string, signal: AbortSignal): Promise<
   }
 }
 
-async function universalImageSearch(card: CharacterCard, theme: string, enTheme: string, usedIdentities: Set<string>, signal: AbortSignal): Promise<PortraitMatch | null> {
+const rejectedBingCandidateRe = /(?:litres|labirint|ozon|wildberries|goodreads|book|cover|novel|stamp|postage|марка|обложка|книга)/iu;
+const bookOrStampThemeRe = /(?:книг|роман|постер|афиш|марк|book|novel|poster|stamp)/iu;
+
+async function universalImageSearch(card: CharacterCard, kind: SourceKind, theme: string, enTheme: string, usedIdentities: Set<string>, signal: AbortSignal): Promise<PortraitMatch | null> {
   if (signal.aborted) return null;
   const primaryName = card.enName?.trim() || card.name;
   const themeContext = (card.enName?.trim() ? enTheme || theme : theme || enTheme).trim();
-  const query = themeContext ? `${primaryName} ${themeContext}` : primaryName;
+  const baseQuery = themeContext ? `${primaryName} ${themeContext}` : primaryName;
+  const query = fictionalKinds.has(kind) && !/\bcharacter\b/iu.test(baseQuery)
+    ? `${baseQuery} character`
+    : baseQuery;
+  const allowBookOrStamp = bookOrStampThemeRe.test(`${theme} ${enTheme}`);
   const serperKey = process.env.SERPER_API_KEY?.trim();
   const candidates = serperKey
     ? await serperImageCandidates(query, serperKey, signal)
     : await bingImageCandidates(query, signal);
   for (const candidate of candidates) {
     if (!imageIsPortrait(candidate)) continue;
+    if (!allowBookOrStamp && rejectedBingCandidateRe.test(candidate)) continue;
     const identities = imageIdentity(candidate);
     if (identities.some(id => usedIdentities.has(id))) continue;
     for (const id of identities) usedIdentities.add(id);
@@ -621,7 +637,7 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
     const universalMisses = missed();
     if (universalMisses.length && !controller.signal.aborted && !expired) {
       const universalResults = await mapLimit(universalMisses, 6, async request =>
-        universalImageSearch(request.card, deck.theme, enTheme, usedIdentities, controller.signal)
+        universalImageSearch(request.card, kind, deck.theme, enTheme, usedIdentities, controller.signal)
       );
       universalResults.forEach((match, index) => { if (match) record(universalMisses[index]!.index, match); });
     }

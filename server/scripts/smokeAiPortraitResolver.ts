@@ -80,6 +80,22 @@ const samples: Sample[] = [
       ['Японцы', 'Japanese people'], ['Итальянцы', 'Italians'], ['Французы', 'French people'],
       ['Бразильцы', 'Brazilians'], ['Немцы', 'Germans'], ['Мексиканцы', 'Mexicans']
     ]
+  },
+  {
+    id: 'smoke-fruits', theme: 'тропические фрукты',
+    meta: { kind: 'other', enTheme: 'Tropical fruits', fandomSlug: '' }, required: 5,
+    people: [
+      ['Лонган', 'Longan'], ['Манго', 'Mango'], ['Личи', 'Lychee'],
+      ['Рамбутан', 'Rambutan'], ['Дуриан', 'Durian'], ['Питахайя', 'Dragon fruit']
+    ]
+  },
+  {
+    id: 'smoke-cat-memes', theme: 'смешные котики',
+    meta: { kind: 'other', enTheme: 'Funny cat memes', fandomSlug: '' }, required: 3,
+    people: [
+      ['Грампи Кэт', 'Grumpy Cat'], ['Нян-кэт', 'Nyan Cat'],
+      ['Кот-плакса', 'Crying Cat meme'], ['Кот за столом', 'Smudge the Cat']
+    ]
   }
 ];
 
@@ -136,9 +152,22 @@ for (const sample of samples) {
       }
     }
   }
-  if (sample.id === 'smoke-fortnite' || sample.id === 'smoke-bcs' || sample.id === 'smoke-nationalities') {
+  if (sample.id === 'smoke-fortnite' || sample.id === 'smoke-bcs' || sample.id === 'smoke-nationalities' || sample.id === 'smoke-fruits' || sample.id === 'smoke-cat-memes') {
     for (const card of deck.cards) {
       console.log(`  ${sample.id}: ${card.name} -> ${card.imageUrl || '(монограмма)'}`);
+    }
+  }
+  if (sample.id === 'smoke-fruits') {
+    const longan = deck.cards.find(card => card.name === 'Лонган')?.imageUrl || '';
+    if (/(?:Long_An|province|city|map)/iu.test(longan)) {
+      throw new Error(`Нерелевантный портрет для Лонгана: ${longan}`);
+    }
+  }
+  if (sample.id === 'smoke-cat-memes') {
+    for (const card of deck.cards) {
+      if (card.imageUrl && /(?:Tarde|Pynchon|Lot_49|book|cover)/iu.test(card.imageUrl)) {
+        throw new Error(`Нерелевантный портрет омонима для «${card.name}»: ${card.imageUrl}`);
+      }
     }
   }
 }
