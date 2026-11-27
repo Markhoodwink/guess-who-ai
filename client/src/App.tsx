@@ -157,28 +157,36 @@ export default function App() {
       if (data.decks?.length) {
         setPresets(data.decks);
         const presetById = new Map(data.decks.map(preset => [preset.id, preset]));
-        setDeck(current => {
-          const preset = presetById.get(current.id);
-          if (!preset) return current;
-          const freshById = new Map(preset.cards.map(card => [card.id, card]));
-          const freshByName = new Map(preset.cards.map(card => [card.name, card]));
+        setRecentDecks(previous => {
           let changed = false;
-          const cards = current.cards.map(card => {
-            const fresh = freshById.get(card.id) || freshByName.get(card.name);
-            if (!fresh) return card;
-            const updated = {
-              ...card,
-              tagline: fresh.tagline,
-              tags: fresh.tags,
-              dossier: fresh.dossier,
-              imageUrl: fresh.imageUrl,
-              imageStyle: fresh.imageStyle,
-            };
-            if (updated.tagline !== card.tagline || updated.tags !== card.tags || updated.dossier !== card.dossier || updated.imageUrl !== card.imageUrl || updated.imageStyle !== card.imageStyle) changed = true;
-            return updated;
+          const next = previous.map(item => {
+            const fresh = presetById.get(item.id);
+            if (!fresh) return item;
+            const needsUpgrade = item.cards.length !== fresh.cards.length
+              || item.cards.some((card, idx) => card.id !== fresh.cards[idx]?.id || card.imageUrl !== fresh.cards[idx]?.imageUrl);
+            if (!needsUpgrade) return item;
+            changed = true;
+            return fresh;
           });
-          return changed ? { ...current, cards } : current;
+          if (changed) localStorage.setItem('guess-who-recent-decks', JSON.stringify(next));
+          return changed ? next : previous;
         });
+        if (!roomRef.current) {
+          setDeck(current => {
+            const preset = presetById.get(current.id);
+            if (!preset) return current;
+            const needsUpgrade = current.cards.length !== preset.cards.length
+              || current.cards.some((card, idx) => card.id !== preset.cards[idx]?.id || card.imageUrl !== preset.cards[idx]?.imageUrl);
+            if (!needsUpgrade) return current;
+            setMyCard(previous => {
+              if (!previous) return null;
+              return preset.cards.find(c => c.id === previous.id || c.name === previous.name) || null;
+            });
+            const validIds = new Set(preset.cards.map(c => c.id));
+            setCrossed(previous => new Set([...previous].filter(id => validIds.has(id))));
+            return preset;
+          });
+        }
       }
     }).catch(() => setPresets([mockDeck]));
   }, []);
@@ -481,8 +489,8 @@ export default function App() {
       </div>
     </header>
 
-    <main className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-10"><div className="mb-5 flex items-end justify-between gap-4"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-violet-300">Детективная игра</p><h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">Кто перед тобой?</h2></div><p className="hidden text-xs text-slate-500 sm:block">Нажми на карточку, чтобы исключить героя</p></div>
-      <div className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 ${deck.cards.length>16?'xl:grid-cols-6':''}`}>{deck.cards.map((card,index)=>{const isCrossed=crossed.has(card.id);const cardBusy=busyCards[card.id];return <article key={card.id} role="button" tabIndex={0} aria-label={`${card.name}${isCrossed?', вычеркнут':''}`} aria-pressed={isCrossed} onClick={()=>toggleCrossed(card.id)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCrossed(card.id);}}} className={`card-enter group relative min-h-[142px] cursor-pointer overflow-hidden rounded-xl border p-3 transition-all duration-300 sm:min-h-[166px] sm:p-4 ${isCrossed?'scale-[.98] border-white/[.04] bg-[#111319]/60 opacity-40 grayscale':'border-white/[.085] bg-[#151821]/90 hover:-translate-y-0.5 hover:border-white/20 hover:bg-[#1a1e29]'}`} style={{animationDelay:`${index*25}ms`}}><div className="absolute inset-x-0 top-0 z-20 h-[3px]" style={{backgroundColor:card.accentColor}}/><div className="absolute right-2 top-2 z-20 flex items-center gap-1">{canEditAiCards&&<div className={`flex items-center gap-1 transition-opacity duration-200 ${cardBusy?'opacity-100':'touch-action-visible opacity-75 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'}`}><button type="button" title="Другое фото" aria-label={`Другое фото: ${card.name}`} disabled={Boolean(cardBusy)} onClick={event=>{event.stopPropagation();void handleNextPhoto(card);}} className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/65 text-white/90 hover:bg-black/85 disabled:opacity-60">{cardBusy==='photo'?<LoaderCircle size={13} className="animate-spin"/>:<RefreshCw size={13}/>}</button><button type="button" title="Заменить карточку" aria-label={`Заменить карточку: ${card.name}`} disabled={Boolean(cardBusy)} onClick={event=>{event.stopPropagation();void replaceCardTarget(card,false);}} className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/65 text-white/90 hover:bg-black/85 disabled:opacity-60">{cardBusy==='replace'?<LoaderCircle size={13} className="animate-spin"/>:<Shuffle size={13}/>}</button></div>}{card.dossier.facts.length>0&&<button aria-label={`Досье: ${card.name}`} onClick={event=>{event.stopPropagation();setDetails(card);}} className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/55 text-white/90 hover:bg-black/75"><Info size={14}/></button>}</div><CardAvatar src={showGridMedia ? card.imageUrl : undefined} alt={card.name} size="lg" variant="grid" imageStyle={card.imageStyle} accentColor={card.accentColor} crossed={isCrossed} compact={deck.cards.length>16} showPlaceholder={showGridMedia} portraitFrame={portraitGridMedia}/><div className="mb-3 mt-1 pr-7"><div className="min-w-0"><h3 className={`text-sm font-bold leading-tight text-slate-100 sm:text-base ${isCrossed?'line-through decoration-rose-300/80 decoration-2':''}`}>{card.name}</h3><p className="mt-1.5 text-[10px] font-medium text-slate-400 sm:text-xs">{card.tagline}</p></div></div><div className="flex flex-wrap gap-1">{card.tags.map(tag=><span key={tag} className="rounded-md border border-white/[.055] bg-white/[.045] px-1.5 py-1 text-[9px] text-slate-400 sm:text-[10px]">{tag}</span>)}</div>{isCrossed&&<div className="pointer-events-none absolute inset-0 grid place-items-center"><span className="rotate-[-12deg] rounded border border-rose-200/30 bg-rose-950/60 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-rose-200">Исключён</span></div>}</article>;})}</div>
+    <main className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-7"><div className="mb-4 flex items-end justify-between gap-4"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-violet-300">Детективная игра</p><h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">Кто перед тобой?</h2></div><p className="hidden text-xs text-slate-500 sm:block">Нажми на карточку, чтобы исключить героя</p></div>
+      <div className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 ${deck.cards.length>16?'xl:grid-cols-6':''}`}>{deck.cards.map((card,index)=>{const isCrossed=crossed.has(card.id);const cardBusy=busyCards[card.id];return <article key={card.id} role="button" tabIndex={0} aria-label={`${card.name}${isCrossed?', вычеркнут':''}`} aria-pressed={isCrossed} onClick={()=>toggleCrossed(card.id)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCrossed(card.id);}}} className={`card-enter group relative min-h-[142px] cursor-pointer overflow-hidden rounded-xl border p-3 transition-all duration-200 sm:min-h-[166px] sm:p-4 ${isCrossed?'scale-[.98] border-white/[.04] bg-[#111319]/60 opacity-40 grayscale':'border-white/[.085] bg-[#151821]/90 hover:-translate-y-0.5 hover:border-white/20 hover:bg-[#1a1e29]'}`} style={{animationDelay:`${index*25}ms`}}><div className="absolute inset-x-0 top-0 z-20 h-[3px]" style={{backgroundColor:card.accentColor}}/><div className="absolute right-2 top-2 z-20 flex items-center gap-1">{canEditAiCards&&<div className={`flex items-center gap-1 transition-opacity duration-200 ${cardBusy?'opacity-100':'touch-action-visible opacity-75 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'}`}><button type="button" title="Другое фото" aria-label={`Другое фото: ${card.name}`} disabled={Boolean(cardBusy)} onClick={event=>{event.stopPropagation();void handleNextPhoto(card);}} className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/65 text-white/90 hover:bg-black/85 disabled:opacity-60">{cardBusy==='photo'?<LoaderCircle size={13} className="animate-spin"/>:<RefreshCw size={13}/>}</button><button type="button" title="Заменить карточку" aria-label={`Заменить карточку: ${card.name}`} disabled={Boolean(cardBusy)} onClick={event=>{event.stopPropagation();void replaceCardTarget(card,false);}} className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/65 text-white/90 hover:bg-black/85 disabled:opacity-60">{cardBusy==='replace'?<LoaderCircle size={13} className="animate-spin"/>:<Shuffle size={13}/>}</button></div>}{card.dossier.facts.length>0&&<button aria-label={`Досье: ${card.name}`} onClick={event=>{event.stopPropagation();setDetails(card);}} className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/55 text-white/90 hover:bg-black/75"><Info size={14}/></button>}</div><CardAvatar src={showGridMedia ? card.imageUrl : undefined} alt={card.name} size="lg" variant="grid" imageStyle={card.imageStyle} accentColor={card.accentColor} crossed={isCrossed} compact={deck.cards.length>16} showPlaceholder={showGridMedia} portraitFrame={portraitGridMedia} priority={index<4}/><div className="mb-3 mt-1 pr-7"><div className="min-w-0"><h3 className={`text-sm font-bold leading-tight text-slate-100 sm:text-base ${isCrossed?'line-through decoration-rose-300/80 decoration-2':''}`}>{card.name}</h3><p className="mt-1.5 text-[10px] font-medium text-slate-400 sm:text-xs">{card.tagline}</p></div></div><div className="flex flex-wrap gap-1">{card.tags.map(tag=><span key={tag} className="rounded-md border border-white/[.055] bg-white/[.045] px-1.5 py-1 text-[9px] text-slate-400 sm:text-[10px]">{tag}</span>)}</div>{isCrossed&&<div className="pointer-events-none absolute inset-0 grid place-items-center"><span className="rotate-[-12deg] rounded border border-rose-200/30 bg-rose-950/60 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-rose-200">Исключён</span></div>}</article>;})}</div>
       <div className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-violet-300"/>Нажми «i» для досье — карточка останется на поле</div>
     </main>
 

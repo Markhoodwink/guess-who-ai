@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CharacterCard } from '../types';
 
 type CardAvatarProps = {
@@ -12,13 +12,20 @@ type CardAvatarProps = {
   compact?: boolean;
   showPlaceholder?: boolean;
   portraitFrame?: boolean;
+  priority?: boolean;
 };
 
 const iconBackdrop = 'bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.06),rgba(12,14,20,0.96))]';
 
-export function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', accentColor, crossed = false, compact = false, showPlaceholder = false, portraitFrame = false }: CardAvatarProps) {
+export function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', accentColor, crossed = false, compact = false, showPlaceholder = false, portraitFrame = false, priority = false }: CardAvatarProps) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    setFailed(false);
+    setLoaded(Boolean(imgRef.current?.complete && imgRef.current.naturalWidth > 0));
+  }, [src]);
 
   if (!src && !showPlaceholder) return null;
 
@@ -30,7 +37,7 @@ export function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', 
     const frameHeight = isPortraitFrame
       ? compact ? 'h-28 sm:h-32' : 'h-36 sm:h-40'
       : compact ? 'h-20 sm:h-24' : 'h-24 sm:h-32';
-    const frameClasses = `relative -mx-3 mb-3 w-[calc(100%+1.5rem)] overflow-hidden sm:-mx-4 sm:mb-4 sm:w-[calc(100%+2rem)] ${frameHeight}`;
+    const frameClasses = `relative -mx-3 mb-3 w-[calc(100%+1.5rem)] overflow-hidden ring-1 ring-inset ring-white/[0.07] sm:-mx-4 sm:mb-4 sm:w-[calc(100%+2rem)] ${frameHeight}`;
 
     if (!src || failed) {
       return <div aria-hidden="true" className={`${frameClasses} grid place-items-center ${iconBackdrop}`}>
@@ -40,13 +47,37 @@ export function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', 
     }
 
     if (portrait) return <div className={`${frameClasses} ${iconBackdrop}`}>
-      <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} className={`h-full w-full object-cover object-[50%_18%] ${crossed ? 'grayscale opacity-35' : ''}`} />
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#12151f] via-transparent to-transparent" />
+      {!loaded && <span aria-hidden="true" className="absolute inset-0 animate-pulse bg-gradient-to-r from-white/[0.03] via-white/[0.08] to-white/[0.03]" />}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoaded(true)}
+        onError={() => setFailed(true)}
+        className={`h-full w-full object-cover object-[50%_20%] transition-[opacity,transform] duration-300 ${loaded ? (crossed ? 'opacity-35 grayscale' : 'opacity-100 group-hover:scale-[1.03]') : 'opacity-0'}`}
+      />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#12121a] via-[#12121a]/40 to-transparent" />
     </div>;
 
     const artClasses = 'h-full w-full object-contain p-2';
     return <div className={`${frameClasses} ${iconBackdrop}`}>
-      <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} className={`${artClasses} ${crossed ? 'grayscale opacity-35' : ''}`} />
+      {!loaded && <span aria-hidden="true" className="absolute inset-0 animate-pulse bg-gradient-to-r from-white/[0.03] via-white/[0.08] to-white/[0.03]" />}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoaded(true)}
+        onError={() => setFailed(true)}
+        className={`${artClasses} transition-opacity duration-300 ${loaded ? (crossed ? 'opacity-35 grayscale' : 'opacity-100') : 'opacity-0'}`}
+      />
     </div>;
   }
 
@@ -60,9 +91,20 @@ export function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', 
   </div>;
 
   const fit = portrait
-    ? 'object-cover object-[50%_18%]'
+    ? 'object-cover object-[50%_20%]'
     : imageStyle === 'card' || imageStyle === 'wide' ? 'object-contain p-2' : 'object-contain p-1';
   return <div className={avatarFrame}>
-    <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} className={`h-full w-full ${fit} ${crossed ? 'grayscale opacity-35' : ''}`} />
+    {!loaded && <span aria-hidden="true" className="absolute inset-0 animate-pulse bg-gradient-to-r from-white/[0.03] via-white/[0.08] to-white/[0.03]" />}
+    <img
+      ref={imgRef}
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onLoad={() => setLoaded(true)}
+      onError={() => setFailed(true)}
+      className={`h-full w-full ${fit} transition-opacity duration-300 ${loaded ? (crossed ? 'opacity-35 grayscale' : 'opacity-100') : 'opacity-0'}`}
+    />
   </div>;
 }
