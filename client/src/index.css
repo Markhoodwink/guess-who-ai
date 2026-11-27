@@ -5,3 +5,29 @@
 * { box-sizing: border-box; }
 body { margin:0; min-width:320px; min-height:100vh; background:radial-gradient(ellipse at 50% -35%, #222332 0%, #0b0d12 52%); }
 button { font:inherit; }
+
+@keyframes deckShuffleA {
+  0%, 100% { transform: translate3d(-26px, 4px, 0) rotate(-10deg) scale(0.95); opacity: 0.78; }
+  50% { transform: translate3d(10px, -4px, 0) rotate(4deg) scale(1); opacity: 0.96; }
+}
+@keyframes deckShuffleB {
+  0%, 100% { transform: translate3d(-8px, -3px, 0) rotate(-3deg) scale(1); opacity: 0.96; }
+  50% { transform: translate3d(-24px, 5px, 0) rotate(-11deg) scale(0.95); opacity: 0.8; }
+}
+@keyframes deckShuffleC {
+  0%, 100% { transform: translate3d(10px, -2px, 0) rotate(4deg) scale(1); opacity: 0.96; }
+  50% { transform: translate3d(26px, 5px, 0) rotate(11deg) scale(0.95); opacity: 0.8; }
+}
+@keyframes deckShuffleD {
+  0%, 100% { transform: translate3d(26px, 4px, 0) rotate(10deg) scale(0.95); opacity: 0.78; }
+  50% { transform: translate3d(-8px, -4px, 0) rotate(-3deg) scale(1); opacity: 0.98; }
+}
+@keyframes deckCaptionIn {
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.deck-card-a { animation: deckShuffleA 2.4s ease-in-out infinite; will-change: transform, opacity; }
+.deck-card-b { animation: deckShuffleB 2.4s ease-in-out infinite; will-change: transform, opacity; }
+.deck-card-c { animation: deckShuffleC 2.4s ease-in-out infinite; will-change: transform, opacity; }
+.deck-card-d { animation: deckShuffleD 2.4s ease-in-out infinite; will-change: transform, opacity; }
+.deck-caption-in { animation: deckCaptionIn 0.35s ease-out both; }
