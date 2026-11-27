@@ -30,9 +30,8 @@ export function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', 
       </div>;
     }
     const wrapperClasses = `relative -mx-3 -mt-3 mb-3 w-[calc(100%+1.5rem)] overflow-hidden sm:-mx-4 sm:-mt-4 sm:mb-4 sm:w-[calc(100%+2rem)] ${frameHeight}`;
-    if (imageStyle === 'portrait') return <div className={`${wrapperClasses} bg-[#0c0e14]`}>
-      <img src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-md" />
-      <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} className={`relative z-[1] h-full w-full object-contain ${crossed ? 'grayscale opacity-35' : ''}`} />
+    if (imageStyle === 'portrait') return <div className={`${wrapperClasses} bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.06),rgba(12,14,20,0.96))`}>
+      <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} className={`h-full w-full object-contain ${crossed ? 'grayscale opacity-35' : ''}`} />
     </div>;
     const artClasses = imageStyle === 'card' ? 'object-contain p-1.5' : imageStyle === 'wide' ? 'object-cover object-center' : 'object-cover';
     return <div className={wrapperClasses} style={imageStyle === 'card' ? { background: `radial-gradient(ellipse at 50% 35%, ${accentColor || '#8b7cf6'}44, #0d1017 75%)` } : undefined}>

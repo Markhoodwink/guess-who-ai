@@ -1,6 +1,6 @@
 import type { CharacterCard, Deck } from '../../types.js';
 
-export type PresetRow = readonly [name: string, group: string, tagline: string, summary: string, facts: readonly [string, string, string], extraTags?: readonly [string, string], enName?: string];
+export type PresetRow = readonly [name: string, group: string, tagline: string, summary: string, facts: readonly [string, string, string], extraTags: readonly [string, string], enName?: string];
 const palette = ['#60a5fa', '#f59e0b', '#f87171', '#34d399', '#a78bfa', '#2dd4bf'];
 const slug = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 const knownEnglishNames: Record<string, string> = {
@@ -18,7 +18,7 @@ export function makeDeck(id: string, theme: string, category: string, rows: read
   const colorByGroup = new Map(groups.map((group, index) => [group, palette[index % palette.length]]));
   const cards: CharacterCard[] = rows.map(([name, group, tagline, summary, facts, extraTags, enName], index) => ({
     id: `${id}-${String(index + 1).padStart(2, '0')}-${slug(name)}`,
-    name, enName: enName || enNames[name] || knownEnglishNames[name], tagline, accentColor: colorByGroup.get(group)!, tags: [group, ...(extraTags ?? ['Персонаж', 'Канон'])],
+    name, enName: enName || enNames[name] || knownEnglishNames[name], tagline, accentColor: colorByGroup.get(group)!, tags: [group, ...extraTags],
     dossier: { summary, facts: [...facts] }
   }));
   return { id, theme, category, cards };

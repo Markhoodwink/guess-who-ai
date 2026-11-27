@@ -86,7 +86,11 @@ export default function App() {
   const requestRoomEvent = (event: string, payload: Record<string, unknown>): Promise<RoomAck> => new Promise(resolve => {
     const socket = socketRef.current;
     if (!socket?.connected) return resolve({ ok: false, error: 'Нет соединения с сервером комнаты. Попробуйте ещё раз.' });
-    socket.emit(event, payload, (result: RoomAck) => resolve(result));
+    const timeout = window.setTimeout(() => resolve({ ok: false, error: 'Сервер комнаты не ответил вовремя. Попробуйте ещё раз.' }), 10_000);
+    socket.emit(event, payload, (result: RoomAck) => {
+      window.clearTimeout(timeout);
+      resolve(result);
+    });
   });
   const joinRoom = async (code: string, fromLink = false) => {
     const normalized = code.trim().toUpperCase();
@@ -132,11 +136,18 @@ export default function App() {
           const freshByName = new Map(preset.cards.map(card => [card.name, card]));
           let changed = false;
           const cards = current.cards.map(card => {
-            if (card.imageUrl) return card;
             const fresh = freshById.get(card.id) || freshByName.get(card.name);
-            if (!fresh?.imageUrl) return card;
-            changed = true;
-            return { ...card, imageUrl: fresh.imageUrl, imageStyle: fresh.imageStyle || 'portrait' };
+            if (!fresh) return card;
+            const updated = {
+              ...card,
+              tagline: fresh.tagline,
+              tags: fresh.tags,
+              dossier: fresh.dossier,
+              imageUrl: fresh.imageUrl,
+              imageStyle: fresh.imageStyle,
+            };
+            if (updated.tagline !== card.tagline || updated.tags !== card.tags || updated.dossier !== card.dossier || updated.imageUrl !== card.imageUrl || updated.imageStyle !== card.imageStyle) changed = true;
+            return updated;
           });
           return changed ? { ...current, cards } : current;
         });
@@ -145,8 +156,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const socket = io();
+    const socket = io({ reconnection: true, reconnectionAttempts: Infinity, reconnectionDelay: 1000, reconnectionDelayMax: 5000, timeout: 10000 });
     socketRef.current = socket;
+    const reconnectWhenVisible = () => {
+      if (document.visibilityState === 'visible' && socket.disconnected) socket.connect();
+    };
+    const reconnectOnPageShow = () => {
+      if (socket.disconnected) socket.connect();
+    };
+    document.addEventListener('visibilitychange', reconnectWhenVisible);
+    window.addEventListener('pageshow', reconnectOnPageShow);
     socket.on('connect', () => {
       setSocketConnected(true);
       const target = new URLSearchParams(window.location.search).get('room');
@@ -164,7 +183,11 @@ export default function App() {
       roomRef.current = null; setRoom(null); cleanRoomUrl(); setRoomError(message.error || 'Комната закрыта.'); setRoomOpen(true);
     });
     socket.on('connect_error', () => setRoomError('Не удалось подключиться к серверу комнат.'));
-    return () => { socket.removeAllListeners(); socket.disconnect(); socketRef.current = null; };
+    return () => {
+      document.removeEventListener('visibilitychange', reconnectWhenVisible);
+      window.removeEventListener('pageshow', reconnectOnPageShow);
+      socket.removeAllListeners(); socket.disconnect(); socketRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
