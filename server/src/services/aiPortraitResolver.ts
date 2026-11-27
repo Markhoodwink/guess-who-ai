@@ -13,7 +13,14 @@ type SourceKind = 'anime' | 'tv' | 'movie' | 'game' | 'person' | 'other';
 type PortraitMatch = { url: string; exactTitle: boolean };
 type CachedPortrait = { match: PortraitMatch | null; expiresAt: number };
 type TvMazeCastEntry = { character?: { name?: string; image?: { original?: string | null; medium?: string | null } | null } };
-type WikiPage = { title?: string; thumbnail?: { source?: string }; pageprops?: { disambiguation?: string } };
+type WikiPage = {
+  title?: string;
+  thumbnail?: { source?: string };
+  pageprops?: { disambiguation?: string };
+  description?: string;
+  extract?: string;
+};
+type WikiContext = { kind: SourceKind; theme: string; enTheme: string };
 type WikiRequest = { index: number; title: string; card: CharacterCard };
 
 const serviceDir = new URL('.', import.meta.url);
@@ -24,7 +31,20 @@ const execFileAsync = promisify(execFile);
 const blockedHosts = ['dzcdn.net', 'deezer.com', 'yt3.googleusercontent.com'];
 const nonPortraitFile = /(?:collage|poster|logo|flag|map|icon|stub|diagram|coat[_ -]?of[_ -]?arms|emblem|cat[_ -]?poster|placeholder|wiki-wordmark)/iu;
 const genericSearchTokens = new Set(['кошка', 'кошки', 'кот', 'коты', 'порода', 'породы', 'вид', 'виды', 'спорт', 'спорта', 'спортивный', 'футбол', 'футбола', 'игра', 'игры', 'команда', 'страна', 'страны', 'человек', 'люди', 'cat', 'cats', 'breed', 'breeds', 'sport', 'sports', 'football', 'game', 'games', 'country', 'person', 'people']);
+const fictionalKinds = new Set<SourceKind>(['tv', 'movie', 'game', 'anime']);
+const themeStopTokens = new Set([
+  ...genericSearchTokens,
+  'персонаж', 'персонажи', 'герой', 'герои', 'скин', 'скины', 'облик', 'облики',
+  'фильм', 'фильмы', 'сериал', 'сериалы', 'мультфильм', 'мультсериал', 'аниме', 'манга', 'это',
+  'skin', 'skins', 'outfit', 'outfits', 'character', 'characters', 'movie', 'movies',
+  'series', 'show', 'shows', 'anime', 'manga', 'the', 'and', 'for', 'with', 'from', 'into', 'that', 'this'
+]);
+const fictionalEnMarkerRe = /\b(?:character|characters|fictional|series|film|films|video games?|anime|franchise|outfits?|skins?)\b/iu;
+const fictionalRuMarkerRe = /(?<![\p{L}\p{N}])(?:персонаж[\p{L}\p{N}]*|геро(?:й|и|я|ю|ем|е|иня|ини|инь)[\p{L}\p{N}]*|мультсериал[\p{L}\p{N}]*|мультфильм[\p{L}\p{N}]*|сериал[\p{L}\p{N}]*|фильм[\p{L}\p{N}]*|видеоигр[\p{L}\p{N}]*|аниме|манг[аиеу][\p{L}\p{N}]*|франшиз[\p{L}\p{N}]*)/iu;
+const rejectedDescriptionRe = /(?<![\p{L}\p{N}])(?:alcohol[\p{L}\p{N}]*|brandy|liquor|liqueur|cocktail|cider|whiske?y|beverage|soft drink|mixed drink|алкогол[\p{L}\p{N}]*|спиртн[\p{L}\p{N}]*|напит[\p{L}\p{N}]*|коктейл[\p{L}\p{N}]*|бренди|ликер[\p{L}\p{N}]*|сидр[\p{L}\p{N}]*|виски|пив[оа]|вино|водк[\p{L}\p{N}]*|filmmaker[\p{L}\p{N}]*|film director|movie director|actor|actress|singer|musician|rapper|politician|athlete|swimmer|footballer|кинорежисс[\p{L}\p{N}]*|режисс[\p{L}\p{N}]*|сценарист[\p{L}\p{N}]*|актер[\p{L}\p{N}]*|актрис[\p{L}\p{N}]*|музыкант[\p{L}\p{N}]*|певец|певиц[\p{L}\p{N}]*|рэпер[\p{L}\p{N}]*|политик[\p{L}\p{N}]*|спортсмен[\p{L}\p{N}]*|пловчих[\p{L}\p{N}]*|футболист[\p{L}\p{N}]*|software|instant messaging|voip|social platform|messaging app|command-line|operating system|web service|mobile app|мессенджер[\p{L}\p{N}]*|программ[\p{L}\p{N}]*|приложени[\p{L}\p{N}]*|операционн[\p{L}\p{N}]*|веб-сервис[\p{L}\p{N}]*|city in|town in|village in|municipality|county in|human settlement|capital of|город в|деревня в|село в|поселок|муниципалитет[\p{L}\p{N}]*|округ в|населенн[\p{L}\p{N}]* пункт[\p{L}\p{N}]*|страница значений|topics referred to by|disambiguation|статья-список)(?![\p{L}\p{N}])/iu;
+const rejectedExtractRe = /(?<![\p{L}\p{N}])(?:alcohol[\p{L}\p{N}]* (?:drink|beverage)|apple brandy|brandy|cocktail|liquor|liqueur|алкогольн[\p{L}\p{N}]* напит[\p{L}\p{N}]*|спиртн[\p{L}\p{N}]* напит[\p{L}\p{N}]*|instant messaging|voip|social platform|messaging app|command-line interface|operating system|мессенджер|программа мгновенного обмена|операционн[\p{L}\p{N}]* систем[\p{L}\p{N}]*|is an? (?:city|town|village|municipality)|город в |деревня в |село в |\(\s*(?:born|род\.)\s+\d{4}|is an? [a-z\s-]{0,30}\b(?:filmmaker|film director|movie director|actor|actress|musician|singer|politician|swimmer|athlete|footballer)\b|(?:—|-)\s*(?:американск|британск|российск|советск|канадск|французск|немецк|японск)?[\p{L}\p{N}\s,-]{0,30}(?:кинорежисс[\p{L}\p{N}]*|режисс[\p{L}\p{N}]*|актер|актрис[\p{L}\p{N}]*|певец|певиц[\p{L}\p{N}]*|музыкант|политик|спортсмен|пловчих[\p{L}\p{N}]*|футболист))/iu;
 const normalize = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').trim().toLocaleLowerCase('ru').replace(/ё/gu, 'е').replace(/[^\p{L}\p{N}]+/gu, '');
+const normalizeText = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase('ru').replace(/ё/gu, 'е');
 
 function readPortraits(file: string): Record<string, string> {
   try { return JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>; }
@@ -94,15 +114,15 @@ function saveCache(key: string, match: PortraitMatch | null): void {
 }
 
 async function fetchJson(url: string, signal: AbortSignal, init?: RequestInit): Promise<unknown> {
-  const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(2500)]);
+  const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(3500)]);
   try {
-    const response = await fetch(url, { ...init, signal: requestSignal, headers: { Accept: 'application/json', ...(init?.headers || {}) } });
+    const response = await fetch(url, { ...init, signal: requestSignal, headers: { Accept: 'application/json', 'User-Agent': 'GuessWhoGame/1.0 (https://github.com/guess-who-game)', ...(init?.headers || {}) } });
     if (response.status !== 200 || !response.headers.get('content-type')?.toLowerCase().includes('json')) return null;
     return response.json();
   } catch {
-    if (signal.aborted || requestSignal.aborted || init?.method === 'POST') return null;
+    if (signal.aborted || init?.method === 'POST') return null;
     try {
-      const { stdout } = await execFileAsync(process.platform === 'win32' ? 'curl.exe' : 'curl', ['-fLsS', '--max-time', '2', '-H', 'Accept: application/json', url], { maxBuffer: 4 * 1024 * 1024, timeout: 2100 });
+      const { stdout } = await execFileAsync(process.platform === 'win32' ? 'curl.exe' : 'curl', ['-fLsS', '--max-time', '3', '-H', 'Accept: application/json', '-H', 'User-Agent: GuessWhoGame/1.0 (https://github.com/guess-who-game)', url], { maxBuffer: 4 * 1024 * 1024, timeout: 3100 });
       return JSON.parse(stdout);
     } catch { return null; }
   }
@@ -123,12 +143,43 @@ function hasNameTokenOverlap(title: string, card: CharacterCard): boolean {
   return [card.name, card.enName || ''].some(value => significantTokens(value).some(token => titleTokens.has(token)));
 }
 
-function pageMatch(page: WikiPage, exactTitles: string[], card: CharacterCard): PortraitMatch | null {
+function hasThemeOverlap(text: string, theme: string, enTheme: string): boolean {
+  const normText = normalizeText(text);
+  const textTokens = new Set(normText.match(/[\p{L}\p{N}]{3,}/gu) ?? []);
+  for (const source of [enTheme, theme]) {
+    if (!source) continue;
+    const tokens = (normalizeText(source).match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(token => !themeStopTokens.has(token));
+    if (!tokens.length) continue;
+    if (tokens.length >= 2 && normText.includes(tokens.join(' '))) return true;
+    const matchedCount = tokens.filter(token => textTokens.has(token)).length;
+    if (tokens.length === 1 ? matchedCount === 1 : matchedCount >= 2) return true;
+  }
+  return false;
+}
+
+function hasFictionalMarker(text: string): boolean {
+  const normText = normalizeText(text);
+  return fictionalEnMarkerRe.test(normText) || fictionalRuMarkerRe.test(normText);
+}
+
+function isRejectedRealWorldPage(page: WikiPage): boolean {
+  const desc = page.description ? normalizeText(page.description) : '';
+  const extract = page.extract ? normalizeText(page.extract) : '';
+  return Boolean((desc && rejectedDescriptionRe.test(desc)) || (extract && rejectedExtractRe.test(extract)));
+}
+
+function pageMatch(page: WikiPage, exactTitles: string[], card: CharacterCard, context?: WikiContext): PortraitMatch | null {
   if (page.pageprops?.disambiguation !== undefined || !page.title) return null;
+  if (context && fictionalKinds.has(context.kind) && /^(?:list of|список)\b/iu.test(page.title)) return null;
   const exactTitle = exactTitles.some(title => normalize(title) === normalize(page.title!));
   if (!exactTitle && !hasNameTokenOverlap(page.title, card)) return null;
   const source = page.thumbnail?.source;
   if (!imageIsPortrait(source)) return null;
+  if (context && fictionalKinds.has(context.kind)) {
+    if (isRejectedRealWorldPage(page)) return null;
+    const combined = [page.title, page.description, page.extract].filter(Boolean).join(' ');
+    if (!hasThemeOverlap(combined, context.theme, context.enTheme) && !hasFictionalMarker(combined)) return null;
+  }
   return { url: source, exactTitle };
 }
 
@@ -147,12 +198,25 @@ function mapTitleAliases(data: Record<string, unknown>): Map<string, string> {
   return aliases;
 }
 
-async function wikipediaBatch(language: 'ru' | 'en', requests: WikiRequest[], signal: AbortSignal): Promise<Map<number, PortraitMatch>> {
+async function wikipediaBatch(language: 'ru' | 'en', requests: WikiRequest[], signal: AbortSignal, context?: WikiContext): Promise<Map<number, PortraitMatch>> {
   const matches = new Map<number, PortraitMatch>();
-  for (let start = 0; start < requests.length; start += 25) {
-    const batch = requests.slice(start, start + 25);
+  const needsContext = Boolean(context && fictionalKinds.has(context.kind));
+  const batchSize = needsContext ? 20 : 25;
+  for (let start = 0; start < requests.length; start += batchSize) {
+    const batch = requests.slice(start, start + batchSize);
     if (!batch.length || signal.aborted) continue;
-    const params = new URLSearchParams({ action: 'query', prop: 'pageimages|pageprops', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', redirects: '1', format: 'json', titles: batch.map(request => request.title).join('|') });
+    const params = new URLSearchParams({
+      action: 'query',
+      prop: needsContext ? 'pageimages|pageprops|description|extracts' : 'pageimages|pageprops',
+      ppprop: 'disambiguation',
+      piprop: 'thumbnail',
+      pithumbsize: '500',
+      pilicense: 'any',
+      ...(needsContext ? { exintro: '1', exchars: '220', explaintext: '1', exlimit: 'max' } : {}),
+      redirects: '1',
+      format: 'json',
+      titles: batch.map(request => request.title).join('|')
+    });
     const data = await fetchJson(`https://${language}.wikipedia.org/w/api.php?${params}`, signal) as { query?: { pages?: Record<string, WikiPage> } } | null;
     const query = (data as { query?: Record<string, unknown> } | null)?.query;
     if (!query) continue;
@@ -167,23 +231,43 @@ async function wikipediaBatch(language: 'ru' | 'en', requests: WikiRequest[], si
         canonical = next;
       }
       const page = byTitle.get(normalize(canonical));
-      if (!page) continue;
-      const match = pageMatch(page, [request.title], request.card);
+      if (!page || matches.has(request.index)) continue;
+      const match = pageMatch(page, [request.title], request.card, context);
       if (match) matches.set(request.index, { ...match, exactTitle: true });
     }
   }
   return matches;
 }
 
-async function wikipediaSearch(language: 'ru' | 'en', request: WikiRequest, signal: AbortSignal): Promise<PortraitMatch | null> {
-  const query = language === 'ru' ? request.card.name : request.card.enName?.trim();
-  if (!query || signal.aborted) return null;
-  const params = new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: query, gsrnamespace: '0', gsrlimit: '5', prop: 'pageimages|pageprops', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', redirects: '1', format: 'json' });
-  const data = await fetchJson(`https://${language}.wikipedia.org/w/api.php?${params}`, signal) as { query?: { pages?: Record<string, WikiPage> } } | null;
-  const pages = Object.values(data?.query?.pages ?? {}).filter(page => page.title && hasNameTokenOverlap(page.title, request.card));
-  for (const page of pages) {
-    const match = pageMatch(page, [request.card.name, request.card.enName || ''], request.card);
-    if (match) return match;
+async function wikipediaSearch(language: 'ru' | 'en', request: WikiRequest, signal: AbortSignal, context?: WikiContext): Promise<PortraitMatch | null> {
+  const baseQuery = language === 'ru' ? request.card.name : request.card.enName?.trim();
+  if (!baseQuery || signal.aborted) return null;
+  const needsContext = Boolean(context && fictionalKinds.has(context.kind));
+  const themeHint = needsContext ? (language === 'en' ? context!.enTheme : context!.theme || context!.enTheme).trim() : '';
+  const searchQueries = themeHint ? [`${baseQuery} ${themeHint}`] : [baseQuery];
+  for (const query of searchQueries) {
+    if (signal.aborted) return null;
+    const params = new URLSearchParams({
+      action: 'query',
+      generator: 'search',
+      gsrsearch: query,
+      gsrnamespace: '0',
+      gsrlimit: '5',
+      prop: needsContext ? 'pageimages|pageprops|description|extracts' : 'pageimages|pageprops',
+      ppprop: 'disambiguation',
+      piprop: 'thumbnail',
+      pithumbsize: '500',
+      pilicense: 'any',
+      ...(needsContext ? { exintro: '1', exchars: '220', explaintext: '1', exlimit: 'max' } : {}),
+      redirects: '1',
+      format: 'json'
+    });
+    const data = await fetchJson(`https://${language}.wikipedia.org/w/api.php?${params}`, signal) as { query?: { pages?: Record<string, WikiPage> } } | null;
+    const pages = Object.values(data?.query?.pages ?? {}).filter(page => page.title && hasNameTokenOverlap(page.title, request.card));
+    for (const page of pages) {
+      const match = pageMatch(page, [request.card.name, request.card.enName || ''], request.card, context);
+      if (match) return match;
+    }
   }
   return null;
 }
@@ -201,13 +285,16 @@ async function anilistImage(card: CharacterCard, enTheme: string, signal: AbortS
 }
 
 async function tvMazeCast(enTheme: string, signal: AbortSignal): Promise<TvMazeCastEntry[]> {
+  if (!enTheme || signal.aborted) return [];
+  const tvSignal = AbortSignal.any([signal, AbortSignal.timeout(2200)]);
   const url = `https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(enTheme)}&embed=cast`;
-  const payload = await fetchJson(url, signal) as { _embedded?: { cast?: TvMazeCastEntry[] } } | null;
+  const payload = await fetchJson(url, tvSignal) as { _embedded?: { cast?: TvMazeCastEntry[] } } | null;
   if (payload?._embedded?.cast) return payload._embedded.cast;
-  const search = await fetchJson(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(enTheme)}`, signal) as Array<{ show?: { id?: number } }> | null;
+  if (tvSignal.aborted) return [];
+  const search = await fetchJson(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(enTheme)}`, tvSignal) as Array<{ show?: { id?: number } }> | null;
   const showId = search?.[0]?.show?.id;
-  if (!showId) return [];
-  const cast = await fetchJson(`https://api.tvmaze.com/shows/${showId}/cast`, signal);
+  if (!showId || tvSignal.aborted) return [];
+  const cast = await fetchJson(`https://api.tvmaze.com/shows/${showId}/cast`, tvSignal);
   return Array.isArray(cast) ? cast as TvMazeCastEntry[] : [];
 }
 
@@ -222,13 +309,13 @@ async function fandomImage(slug: string, card: CharacterCard, signal: AbortSigna
   if (!/^[a-z0-9-]+$/u.test(slug)) return null;
   const base = `https://${slug}.fandom.com/api.php`;
   const title = card.enName?.trim() || card.name;
-  const exact = new URLSearchParams({ action: 'query', prop: 'pageimages|pageprops', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', redirects: '1', format: 'json', titles: title });
+  const exact = new URLSearchParams({ action: 'query', prop: 'pageimages|pageprops', ppprop: 'disambiguation', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', redirects: '1', format: 'json', titles: title });
   const data = await fetchJson(`${base}?${exact}`, signal) as { query?: { pages?: Record<string, WikiPage> } } | null;
   for (const page of Object.values(data?.query?.pages ?? {})) {
     const match = pageMatch(page, [title], card);
     if (match) return { ...match, exactTitle: normalize(page.title || '') === normalize(title) };
   }
-  const search = new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: title, gsrnamespace: '0', gsrlimit: '3', prop: 'pageimages|pageprops', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', redirects: '1', format: 'json' });
+  const search = new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: title, gsrnamespace: '0', gsrlimit: '3', prop: 'pageimages|pageprops', ppprop: 'disambiguation', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', redirects: '1', format: 'json' });
   const searchData = await fetchJson(`${base}?${search}`, signal) as { query?: { pages?: Record<string, WikiPage> } } | null;
   for (const page of Object.values(searchData?.query?.pages ?? {})) {
     const match = pageMatch(page, [], card);
@@ -331,7 +418,7 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
   let expired = false;
   let finishAtDeadline = () => {};
   const deadline = new Promise<void>(resolve => { finishAtDeadline = resolve; });
-  const timer = setTimeout(() => { expired = true; controller.abort(); finishAtDeadline(); }, 5700);
+  const timer = setTimeout(() => { expired = true; controller.abort(); finishAtDeadline(); }, 7500);
   const record = (index: number, match: PortraitMatch | null) => {
     if (expired || !match || !imageIsPortrait(match.url)) return;
     cards[index] = { ...cards[index]!, imageUrl: match.url, imageStyle: 'portrait' };
@@ -341,23 +428,27 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
   };
   const missed = () => pending.filter(request => !cards[request.index]!.imageUrl);
 
+  const wikiContext: WikiContext = { kind, theme: deck.theme, enTheme };
   const run = async () => {
-    // Сначала точные заголовки: по одному пакетному запросу на язык и не более 25 страниц.
+    // Сначала точные заголовки: по одному пакетному запросу на язык.
     if (kind === 'person' || kind === 'other') {
-      const ruMatches = await wikipediaBatch('ru', pending, controller.signal);
+      const ruMatches = await wikipediaBatch('ru', pending, controller.signal, wikiContext);
       for (const [index, match] of ruMatches) record(index, match);
       if (kind === 'other') {
         const disambiguated = missed().map(request => ({ ...request, title: `${request.card.name} (${deck.theme})` }));
-        const ruContextMatches = await wikipediaBatch('ru', disambiguated, controller.signal);
+        const ruContextMatches = await wikipediaBatch('ru', disambiguated, controller.signal, wikiContext);
         for (const [index, match] of ruContextMatches) record(index, match);
       }
       const enRequests = missed().filter(request => request.card.enName).map(request => ({ ...request, title: request.card.enName!.trim() }));
-      const enMatches = await wikipediaBatch('en', enRequests, controller.signal);
+      const enMatches = await wikipediaBatch('en', enRequests, controller.signal, wikiContext);
       for (const [index, match] of enMatches) record(index, match);
     }
 
+    const ruBatchRequests = kind !== 'person' && kind !== 'other' && deck.theme && pending.length <= 10
+      ? [...pending.map(request => ({ ...request, title: `${request.card.name} (${deck.theme})` })), ...pending]
+      : pending;
     const fallbackBatchPromise = kind !== 'person' && kind !== 'other'
-      ? wikipediaBatch('ru', pending, controller.signal)
+      ? wikipediaBatch('ru', ruBatchRequests, controller.signal, wikiContext)
       : undefined;
     const specialized = missed();
     const tvCast = kind === 'tv' ? tvMazeCast(enTheme, controller.signal).catch(() => []) : undefined;
@@ -375,22 +466,34 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
       results.forEach((match, index) => { if (match) record(specialized[index]!.index, match); });
     }
 
-    // Все источниковые промахи проходят точный пакетный поиск по русским и английским именам.
+    // Все источниковые промахи проходят пакетный поиск по RU и EN с проверкой контекста.
     const wikiMisses = missed();
     if (wikiMisses.length && !controller.signal.aborted && fallbackBatchPromise) {
-      const ruMatches = await fallbackBatchPromise;
+      const enBase = wikiMisses.filter(request => request.card.enName).map(request => ({ ...request, title: request.card.enName!.trim() }));
+      const enBatchRequests = enTheme
+        ? [...enBase.map(request => ({ ...request, title: `${request.title} (${enTheme})` })), ...enBase]
+        : enBase;
+      const [ruMatches, enMatches] = await Promise.all([
+        fallbackBatchPromise,
+        enBatchRequests.length ? wikipediaBatch('en', enBatchRequests, controller.signal, wikiContext) : Promise.resolve(new Map<number, PortraitMatch>())
+      ]);
       for (const [index, match] of ruMatches) if (!cards[index]!.imageUrl) record(index, match);
-      const enRequests = missed().filter(request => request.card.enName).map(request => ({ ...request, title: request.card.enName!.trim() }));
-      const enMatches = await wikipediaBatch('en', enRequests, controller.signal);
-      for (const [index, match] of enMatches) record(index, match);
+      if (deck.theme && pending.length > 10) {
+        const ruExtra = missed().map(request => ({ ...request, title: `${request.card.name} (${deck.theme})` }));
+        if (ruExtra.length) {
+          const ruContextMatches = await wikipediaBatch('ru', ruExtra, controller.signal, wikiContext);
+          for (const [index, match] of ruContextMatches) record(index, match);
+        }
+      }
+      for (const [index, match] of enMatches) if (!cards[index]!.imageUrl) record(index, match);
     }
 
-    // Поиск используется только для карточек без точной страницы; название обязано содержать слово из имени.
+    // Поиск используется только для карточек без точной страницы; для вымышленных тем учитывает название франшизы.
     const searchMisses = missed();
-    const searches = await mapLimit(searchMisses, 6, async request => {
-      const ru = await wikipediaSearch('ru', request, controller.signal);
+    const searches = await mapLimit(searchMisses, 2, async request => {
+      const ru = await wikipediaSearch('ru', request, controller.signal, wikiContext);
       if (ru) return ru;
-      return wikipediaSearch('en', request, controller.signal);
+      return wikipediaSearch('en', request, controller.signal, wikiContext);
     });
     searches.forEach((match, index) => { if (match) record(searchMisses[index]!.index, match); });
     for (const request of pending) {
@@ -400,9 +503,17 @@ export async function resolveAiDeckPortraits(deck: Deck): Promise<Deck> {
     }
   };
 
-  await Promise.race([run(), deadline]);
-  clearTimeout(timer);
-  controller.abort();
+  try {
+    await Promise.race([
+      run().catch(error => {
+        console.warn('[Portraits] Сбой фонового подбора портретов:', error instanceof Error ? error.message : String(error));
+      }),
+      deadline
+    ]);
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
   deduplicateDeckImages(cards, exactMatches);
   return { ...deck, cards };
 }

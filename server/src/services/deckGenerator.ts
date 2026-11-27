@@ -278,14 +278,15 @@ async function send(candidate: Candidate, system: string, user: string, schemaNa
       ? { ...base, response_format: { type: 'json_object' } }
       : base;
   const headers = { Authorization: `Bearer ${candidate.apiKey}`, 'Content-Type': 'application/json', ...candidate.headers };
-  return fetch(candidate.endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+  const effectiveTimeoutMs = Math.max(45_000, timeoutMs);
+  return fetch(candidate.endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(effectiveTimeoutMs) });
 }
 
 async function requestCandidate(candidate: Candidate, system: string, user: string, schemaName: string, schema: Record<string, unknown>, timeoutMs: number): Promise<{ content: string; usage?: TokenUsage }> {
   let response: Response;
-  const candidateTimeout = candidate.provider === 'custom' ? candidate.tokenLimit === 1500 ? 20_000 : candidate.tokenLimit === 9500 ? 55_000 : 45_000 : timeoutMs;
+  const candidateTimeout = Math.max(45_000, candidate.provider === 'custom' && candidate.tokenLimit === 9500 ? 55_000 : timeoutMs);
   const deadline = Date.now() + candidateTimeout;
-  const attempt = (mode: 'structured' | 'json' | 'plain' | 'custom-json' | 'custom-json-no-reasoning') => send(candidate, system, user, schemaName, schema, mode, Math.max(1, deadline - Date.now()));
+  const attempt = (mode: 'structured' | 'json' | 'plain' | 'custom-json' | 'custom-json-no-reasoning') => send(candidate, system, user, schemaName, schema, mode, Math.max(45_000, deadline - Date.now()));
   try {
     response = candidate.provider === 'custom' ? await attempt('custom-json') : await attempt('structured');
     if (response.status === 400 && candidate.provider === 'custom') {
@@ -398,8 +399,12 @@ export async function generateDeck(theme: string, count: 16 | 24 = 16): Promise<
 ${canonScopeRule} ${distinctNamesRule}
 tagline — строго 2–4 слова.`;
   const startedAt = Date.now();
-  const generated = await runCascade(theme, prompt, `Создай ровно ${targetCount} уникальных канонических персонажей строго по теме «${theme}».`, 'russian_guess_who_deck', deckSchema, candidate => candidate.provider === 'custom' ? targetCount === 24 ? 9500 : 6500 : targetCount === 24 ? candidate.provider === 'openrouter' ? 8000 : candidate.provider === 'gemini' ? 6800 : 5200 : candidate.provider === 'openrouter' ? 6500 : candidate.provider === 'gemini' ? 4500 : 3600, 18_000, content => parseDeck(content, theme, targetCount));
-  generated.result = await resolveAiDeckPortraits(generated.result);
+  const generated = await runCascade(theme, prompt, `Создай ровно ${targetCount} уникальных канонических персонажей строго по теме «${theme}».`, 'russian_guess_who_deck', deckSchema, candidate => candidate.provider === 'custom' ? targetCount === 24 ? 9500 : 6500 : targetCount === 24 ? candidate.provider === 'openrouter' ? 8000 : candidate.provider === 'gemini' ? 6800 : 5200 : candidate.provider === 'openrouter' ? 6500 : candidate.provider === 'gemini' ? 4500 : 3600, targetCount === 24 ? 55_000 : 45_000, content => parseDeck(content, theme, targetCount));
+  try {
+    generated.result = await resolveAiDeckPortraits(generated.result);
+  } catch (error) {
+    console.warn('[AI] Ошибка подбора портретов, возвращаем карточки с монограммами:', error instanceof Error ? error.message : String(error));
+  }
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
   console.log(`[AI] Колода «${theme}» (${targetCount} карт) готова (${generated.provider} / ${generated.model} · ${elapsed}s${formatUsage(generated.usage)})`);
   return { deck: generated.result, provider: generated.provider, model: generated.model };
@@ -422,11 +427,17 @@ ${canonScopeRule} ${distinctNamesRule}
 Контекст франшизы: тип ${input.meta?.kind || 'other'}, английское название «${input.meta?.enTheme || ''}», поддомен Fandom «${input.meta?.fandomSlug || ''}».
 Верни только JSON {"name":string,"enName":string,"tagline":string,"tags":[string,string,string]} без id, accentColor, summary и facts. tagline — 2–4 слова, отдельная подсказка, не повторяющая имя. enName — каноническое английское имя персонажа либо пустая строка. tags — ровно 3 коротких русских признака; предпочитай группу из существующих: ${input.existingGroups.join(', ') || 'выбери подходящую группе темы'}. Сохрани структуру тегов по подсказке: ${input.tagPatternHint?.join(' · ') || 'группа, пол, архетип или статус'}.`;
   const user = `Замени персонажа «${input.rejectedName}» в теме «${input.theme}». Имена, которые уже есть на поле: ${input.existingNames.join(', ')}. Не используй ни одного из этих персонажей и не дублируй их под псевдонимом.`;
-  const generated = await runCascade(input.theme, system, user, 'russian_guess_who_replacement', replacementSchema, candidate => candidate.provider === 'custom' ? 1500 : candidate.provider === 'openrouter' ? 1200 : 900, 10_000, content => parseSingleCard(content, input.theme, input.existingNames, input.rejectedName));
+  const generated = await runCascade(input.theme, system, user, 'russian_guess_who_replacement', replacementSchema, candidate => candidate.provider === 'custom' ? 1500 : candidate.provider === 'openrouter' ? 1200 : 900, 45_000, content => parseSingleCard(content, input.theme, input.existingNames, input.rejectedName));
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
   console.log(`[AI] Замена карточки «${input.rejectedName}» -> «${generated.result.name}» (${generated.provider} / ${generated.model} · ${elapsed}s${formatUsage(generated.usage)})`);
-  const resolved = await resolveAiDeckPortraits({ id: `ai-${slug(input.theme)}`, theme: input.theme, meta: input.meta, cards: [generated.result] });
-  return { card: resolved.cards[0]!, provider: generated.provider, model: generated.model };
+  let card = generated.result;
+  try {
+    const resolved = await resolveAiDeckPortraits({ id: `ai-${slug(input.theme)}`, theme: input.theme, meta: input.meta, cards: [generated.result] });
+    card = resolved.cards[0] ?? generated.result;
+  } catch (error) {
+    console.warn('[AI] Ошибка подбора портрета при замене карточки, возвращаем монограмму:', error instanceof Error ? error.message : String(error));
+  }
+  return { card, provider: generated.provider, model: generated.model };
 }
 
 function formatUsage(usage?: TokenUsage): string {

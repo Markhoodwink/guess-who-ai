@@ -49,6 +49,21 @@ const samples: Sample[] = [
       ['Футбол', 'Association football'], ['Баскетбол', 'Basketball'], ['Хоккей', 'Ice hockey'],
       ['Теннис', 'Tennis'], ['Плавание', 'Swimming'], ['Бокс', 'Boxing']
     ]
+  },
+  {
+    id: 'smoke-mlp', theme: 'My Little Pony',
+    meta: { kind: 'tv', enTheme: 'My Little Pony', fandomSlug: '' }, required: 3,
+    people: [
+      ['Эпплджек', 'Applejack'], ['Спайк', 'Spike'], ['Дискорд', 'Discord'], ['Большой Макинтош', 'Big Macintosh']
+    ]
+  },
+  {
+    id: 'smoke-fortnite', theme: 'Фортнайт скины',
+    meta: { kind: 'game', enTheme: 'Fortnite', fandomSlug: 'fortnite' }, required: 4,
+    people: [
+      ['Банан', 'Peely'], ['Джоунси', 'Jonesy'], ['Мидас', 'Midas'],
+      ['Карась', 'Fishstick'], ['Бомбистка', 'Brite Bomber'], ['Дрифт', 'Drift']
+    ]
   }
 ];
 
@@ -90,5 +105,19 @@ for (const sample of samples) {
     const messiUrl = deck.cards.find(card => card.name === 'Лионель Месси')?.imageUrl;
     const rivals = deck.cards.filter(card => ['Роналдо', 'Андрес Иньеста', 'Хави'].includes(card.name));
     if (messiUrl && rivals.some(card => card.imageUrl === messiUrl)) throw new Error('Портрет Месси ошибочно назначен другому футболисту.');
+  }
+  if (sample.id === 'smoke-mlp') {
+    const badUrlPattern = /(?:Jack_Rose|Applejohn|Spike_Lee|Spike_Jonze|Discord_screenshot|SPIKE_ATGM|AppleJack_main_menu|MacII|Computer_macintosh|Donald_Trump|Spike_Spiegel)/iu;
+    for (const card of deck.cards) {
+      console.log(`  MLP: ${card.name} -> ${card.imageUrl || '(монограмма)'}`);
+      if (card.imageUrl && badUrlPattern.test(card.imageUrl)) {
+        throw new Error(`Нерелевантный портрет омонима для «${card.name}»: ${card.imageUrl}`);
+      }
+    }
+  }
+  if (sample.id === 'smoke-fortnite') {
+    for (const card of deck.cards) {
+      console.log(`  Fortnite: ${card.name} -> ${card.imageUrl || '(монограмма)'}`);
+    }
   }
 }

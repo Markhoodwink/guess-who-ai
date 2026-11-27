@@ -60,8 +60,13 @@ app.post('/api/decks/generate', async (req, res) => {
   const count = req.body?.count === 24 ? 24 : 16;
   const cached = getCachedDeck(theme, count);
   if (cached && !forceRefresh) {
-    const deck = await resolveAiDeckPortraits(cached);
-    await cacheDeck(theme, deck, count);
+    let deck = cached;
+    try {
+      deck = await resolveAiDeckPortraits(cached);
+      await cacheDeck(theme, deck, count);
+    } catch (error) {
+      console.warn('[AI] Ошибка обновления портретов кэшированной колоды:', error instanceof Error ? error.message : String(error));
+    }
     return res.json({ deck, cached: true });
   }
   if (!allowAiRequest(req, 'generate', 12)) return res.status(429).json({ error: aiRateLimitMessage });

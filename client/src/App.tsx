@@ -225,9 +225,12 @@ export default function App() {
   };
   const generate = async (forceRefresh = false) => {
     setGenerating(true); setGenerationError('');
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 90_000);
     try {
       const response = await fetch('/api/decks/generate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({ theme: themeInput, count: deckSize, ...(forceRefresh ? { forceRefresh: true } : {}) })
       });
       const result = await response.json() as GenerateResponse & ApiError;
@@ -236,16 +239,20 @@ export default function App() {
       setRecentDecks(nextRecent); localStorage.setItem('guess-who-recent-decks', JSON.stringify(nextRecent));
       activateDeck(result.deck, result.cached ? 'Загружено из кэша' : `Колода «${result.deck.theme}» готова${result.source ? ` · ${result.source}` : ''}`);
     } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : 'Не удалось создать колоду.');
-    } finally { setGenerating(false); }
+      const isTimeout = error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
+      setGenerationError(isTimeout ? 'ИИ не успел собрать колоду вовремя. Попробуйте ещё раз.' : error instanceof Error ? error.message : 'Не удалось создать колоду.');
+    } finally { window.clearTimeout(timeoutId); setGenerating(false); }
   };
   const replaceCard = async () => {
     const rejected = details;
     if (!rejected || replacingCard) return;
     setReplacingCard(true); setReplacementError('');
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 65_000);
     try {
       const response = await fetch('/api/decks/replace-card', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({ deckId: deck.id, theme: deck.theme, meta: deck.meta, cardId: rejected.id, cards: deck.cards, count: deck.cards.length > 16 ? 24 : 16, ...(deck.poolId ? { poolId: deck.poolId } : {}) })
       });
       const result = await response.json() as ReplaceCardResponse & ApiError;
@@ -267,8 +274,9 @@ export default function App() {
       }
       notify(`Заменено: «${rejected.name}» → «${result.card.name}» · ${result.source}`);
     } catch (error) {
-      setReplacementError(error instanceof Error ? error.message : 'Не удалось заменить карточку.');
-    } finally { setReplacingCard(false); }
+      const isTimeout = error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
+      setReplacementError(isTimeout ? 'ИИ не успел заменить карточку вовремя. Попробуйте ещё раз.' : error instanceof Error ? error.message : 'Не удалось заменить карточку.');
+    } finally { window.clearTimeout(timeoutId); setReplacingCard(false); }
   };
   const chooseRandom = () => {
     const options = deck.cards.filter(card => card.id !== myCard?.id);
