@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { CharacterCard } from '../types';
 
 type CardAvatarProps = {
@@ -17,7 +17,7 @@ type CardAvatarProps = {
 
 const iconBackdrop = 'bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.06),rgba(12,14,20,0.96))]';
 
-export function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', accentColor, crossed = false, compact = false, showPlaceholder = false, portraitFrame = false, priority = false }: CardAvatarProps) {
+export const CardAvatar = memo(function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', accentColor, crossed = false, compact = false, showPlaceholder = false, portraitFrame = false, priority = false }: CardAvatarProps) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -58,7 +58,7 @@ export function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', 
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className={`h-full w-full object-cover object-[50%_20%] transition-[opacity,transform] duration-300 ${loaded ? (crossed ? 'opacity-35 grayscale' : 'opacity-100 group-hover:scale-[1.03]') : 'opacity-0'}`}
+        className={`h-full w-full object-cover object-[50%_20%] transition-[opacity,transform] duration-300 ${loaded ? (crossed ? 'opacity-35' : 'opacity-100 group-hover:scale-[1.03]') : 'opacity-0'}`}
       />
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#12121a] via-[#12121a]/40 to-transparent" />
     </div>;
@@ -76,7 +76,7 @@ export function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', 
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className={`${artClasses} transition-opacity duration-300 ${loaded ? (crossed ? 'opacity-35 grayscale' : 'opacity-100') : 'opacity-0'}`}
+        className={`${artClasses} transition-opacity duration-300 ${loaded ? (crossed ? 'opacity-35' : 'opacity-100') : 'opacity-0'}`}
       />
     </div>;
   }
@@ -104,7 +104,7 @@ export function CardAvatar({ src, alt, size, imageStyle, variant = 'thumbnail', 
       referrerPolicy="no-referrer"
       onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
-      className={`h-full w-full ${fit} transition-opacity duration-300 ${loaded ? (crossed ? 'opacity-35 grayscale' : 'opacity-100') : 'opacity-0'}`}
+      className={`h-full w-full ${fit} transition-opacity duration-300 ${loaded ? (crossed ? 'opacity-35' : 'opacity-100') : 'opacity-0'}`}
     />
   </div>;
-}
+});

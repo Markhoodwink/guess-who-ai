@@ -1,19 +1,69 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { QRCodeSVG } from 'qrcode.react';
-import { Check, ChevronDown, Crown, Copy, Eye, EyeOff, Image, ImageOff, Info, LoaderCircle, RefreshCw, RotateCcw, Send, Shuffle, Sparkles, Users, Volume2, VolumeX, WandSparkles, X } from 'lucide-react';
+import { Check, ChevronDown, Crown, Copy, Eye, EyeOff, Image, ImageOff, LoaderCircle, RefreshCw, RotateCcw, Send, Shuffle, Sparkles, Users, Volume2, VolumeX, WandSparkles, X } from 'lucide-react';
 import { mockDeck } from './data/mockDeck';
 import type { CardPoolSummary, CharacterCard, CommunityDeck, Deck } from './types';
+import { BoardCard } from './components/BoardCard';
 import { CardAvatar } from './components/CardAvatar';
 import { DeckGeneratingState } from './components/DeckGeneratingState';
 import { AdminModal } from './components/AdminModal';
 import { isSoundEnabled, playCardFlip, playDeckReady, playReset, playRoomPing, playSelectHero, setSoundEnabled } from './utils/sounds';
-import type { RoomState } from './roomTypes';
+import type { RoomProgressState, RoomState } from './roomTypes';
 
 type GenerateResponse = { deck: Deck; cached: boolean; source?: string };
 type ReplaceCardResponse = { card: CharacterCard; cards: CharacterCard[]; source: string };
 type ApiError = { error?: string };
 type RoomAck = { ok: true; state?: RoomState } | { ok: false; error: string };
+
+const STORAGE_WRITE_DELAY_MS = 300;
+const PROGRESS_THROTTLE_MS = 150;
+const pendingStorageWrites = new Map<string, { timer: number; write: () => void }>();
+
+function scheduleStorageWrite(key: string, getValue: () => string, delayMs = STORAGE_WRITE_DELAY_MS): void {
+  const existing = pendingStorageWrites.get(key);
+  if (existing) window.clearTimeout(existing.timer);
+  const write = () => {
+    pendingStorageWrites.delete(key);
+    try {
+      localStorage.setItem(key, getValue());
+    } catch {
+      // Игнорируем ограничения localStorage (например, приватный режим Safari).
+    }
+  };
+  const timer = window.setTimeout(write, delayMs);
+  pendingStorageWrites.set(key, { timer, write });
+}
+
+function flushStorageWrites(): void {
+  for (const [key, entry] of [...pendingStorageWrites.entries()]) {
+    window.clearTimeout(entry.timer);
+    pendingStorageWrites.delete(key);
+    entry.write();
+  }
+}
+
+function cardsEqual(a: CharacterCard, b: CharacterCard): boolean {
+  return a === b || (
+    a.id === b.id
+    && a.name === b.name
+    && a.tagline === b.tagline
+    && a.accentColor === b.accentColor
+    && a.imageUrl === b.imageUrl
+    && a.imageStyle === b.imageStyle
+    && a.tags.length === b.tags.length
+    && a.tags.every((tag, idx) => tag === b.tags[idx])
+  );
+}
+
+function decksEqual(a: Deck, b: Deck): boolean {
+  return a === b || (
+    a.id === b.id
+    && a.theme === b.theme
+    && a.cards.length === b.cards.length
+    && a.cards.every((card, idx) => cardsEqual(card, b.cards[idx]))
+  );
+}
 
 export default function App() {
   const [deck, setDeck] = useState<Deck>(mockDeck);
@@ -53,33 +103,82 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const socketRef = useRef<Socket | null>(null);
   const roomRef = useRef<RoomState | null>(null);
+  const deckRef = useRef<Deck>(deck);
+  deckRef.current = deck;
+  const crossedRef = useRef<Set<string>>(crossed);
+  const busyCardsRef = useRef<Record<string, 'photo' | 'replace'>>(busyCards);
+  busyCardsRef.current = busyCards;
   const autoJoinRef = useRef(false);
   const progressKeyRef = useRef('');
+  const progressTimerRef = useRef<number | null>(null);
+  const pendingProgressRef = useRef<{ code: string; roundId: number; remaining: number; hasPickedCard: boolean; key: string } | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
   const crownClicksRef = useRef<number[]>([]);
   const remaining = deck.cards.length - crossed.size;
+  const compactGrid = deck.cards.length > 16;
   const deckHasImages = deck.cards.some(card => Boolean(card.imageUrl));
   const showGridMedia = showImages && deck.cards.filter(card => Boolean(card.imageUrl)).length >= Math.ceil(deck.cards.length * 0.4);
   const portraitGridMedia = showGridMedia && deck.cards.filter(card => Boolean(card.imageUrl) && card.imageStyle === 'portrait').length >= Math.ceil(deck.cards.length * 0.4);
-  const setImagesVisible = (visible: boolean) => { setShowImages(visible); localStorage.setItem('guess-who-show-images', String(visible)); };
+  const setImagesVisible = useCallback((visible: boolean) => {
+    setShowImages(visible);
+    scheduleStorageWrite('guess-who-show-images', () => String(visible));
+  }, []);
   const toggleSound = () => { const next = !soundOn; setSoundOn(next); setSoundEnabled(next); if (next) playSelectHero(); };
 
-  const notify = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2600); };
+  const updateCrossed = useCallback((updater: Set<string> | ((prev: Set<string>) => Set<string>)) => {
+    const prev = crossedRef.current;
+    const next = typeof updater === 'function' ? updater(prev) : updater;
+    if (next === prev) return;
+    crossedRef.current = next;
+    setCrossed(next);
+  }, []);
+
+  const clearPendingProgress = useCallback(() => {
+    if (progressTimerRef.current !== null) {
+      window.clearTimeout(progressTimerRef.current);
+      progressTimerRef.current = null;
+    }
+    pendingProgressRef.current = null;
+  }, []);
+
+  const notify = useCallback((message: string) => {
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    setNotice(message);
+    noticeTimerRef.current = window.setTimeout(() => {
+      noticeTimerRef.current = null;
+      setNotice('');
+    }, 2600);
+  }, []);
+
   const cleanRoomUrl = (code?: string) => {
     const url = new URL(window.location.href);
     if (code) url.searchParams.set('room', code); else url.searchParams.delete('room');
     window.history.replaceState({}, '', url.toString());
   };
+
+  const applyRoomProgress = useCallback((progress: RoomProgressState) => {
+    const previous = roomRef.current;
+    if (!previous || previous.code !== progress.code || previous.roundId !== progress.roundId) return;
+    const nextRoom: RoomState = { ...previous, players: progress.players, updatedAt: progress.updatedAt };
+    roomRef.current = nextRoom;
+    setRoom(nextRoom);
+  }, []);
+
   const applyRoomState = (next: RoomState) => {
     const previous = roomRef.current;
     roomRef.current = next;
     setRoom(next);
     if (!previous) {
-      setDeck(next.deck); setCrossed(new Set()); setMyCard(null); setHidden(false);
+      clearPendingProgress();
+      progressKeyRef.current = '';
+      setDeck(next.deck); updateCrossed(new Set()); setMyCard(null); setHidden(false);
       if (next.deck.cards.some(card => Boolean(card.imageUrl))) setImagesVisible(true);
       return;
     }
     if (previous.roundId !== next.roundId) {
-      setDeck(next.deck); setCrossed(new Set()); setMyCard(null); setHidden(false);
+      clearPendingProgress();
+      progressKeyRef.current = '';
+      setDeck(next.deck); updateCrossed(new Set()); setMyCard(null); setHidden(false);
       if (next.deck.cards.some(card => Boolean(card.imageUrl))) setImagesVisible(true);
       playRoomPing();
       if (previous.deck.id !== next.deck.id || previous.deck.theme !== next.deck.theme) notify(`Новая тема в комнате: «${next.deck.theme}»`);
@@ -87,19 +186,33 @@ export default function App() {
       return;
     }
     if (next.players.length > previous.players.length) playRoomPing();
+    if (decksEqual(previous.deck, next.deck)) return;
+
     setDeck(next.deck);
     const availableIds = new Set(next.deck.cards.map(card => card.id));
-    setCrossed(previousCrossed => new Set([...previousCrossed].filter(id => availableIds.has(id))));
-    setMyCard(previousCard => previousCard && availableIds.has(previousCard.id) ? next.deck.cards.find(card => card.id === previousCard.id) || null : null);
+    updateCrossed(previousCrossed => {
+      let changed = false;
+      const kept: string[] = [];
+      for (const id of previousCrossed) {
+        if (availableIds.has(id)) kept.push(id);
+        else changed = true;
+      }
+      return changed ? new Set(kept) : previousCrossed;
+    });
+    setMyCard(previousCard => {
+      if (!previousCard) return null;
+      const match = next.deck.cards.find(card => card.id === previousCard.id) || null;
+      return match && cardsEqual(previousCard, match) ? previousCard : match;
+    });
     setDetails(previousDetails => {
       if (!previousDetails) return null;
       const currentCard = next.deck.cards.find(card => card.id === previousDetails.id);
-      if (currentCard) return currentCard;
+      if (currentCard) return cardsEqual(previousDetails, currentCard) ? previousDetails : currentCard;
       const previousIndex = previous.deck.cards.findIndex(card => card.id === previousDetails.id);
       return previousIndex >= 0 && next.deck.cards[previousIndex] ? next.deck.cards[previousIndex] : previousDetails;
     });
   };
-  const requestRoomEvent = (event: string, payload: Record<string, unknown>): Promise<RoomAck> => new Promise(resolve => {
+  const requestRoomEvent = useCallback((event: string, payload: Record<string, unknown>): Promise<RoomAck> => new Promise(resolve => {
     const socket = socketRef.current;
     if (!socket?.connected) return resolve({ ok: false, error: 'Нет соединения с сервером комнаты. Попробуйте ещё раз.' });
     const timeout = window.setTimeout(() => resolve({ ok: false, error: 'Сервер комнаты не ответил вовремя. Попробуйте ещё раз.' }), 10_000);
@@ -107,7 +220,7 @@ export default function App() {
       window.clearTimeout(timeout);
       resolve(result);
     });
-  });
+  }), []);
   const joinRoom = async (code: string, fromLink = false) => {
     const normalized = code.trim().toUpperCase();
     if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/.test(normalized)) {
@@ -127,6 +240,7 @@ export default function App() {
     setRoomOpen(true);
   };
   const leaveRoom = async () => {
+    clearPendingProgress();
     const current = roomRef.current;
     if (current) await requestRoomEvent('room:leave', { code: current.code });
     roomRef.current = null; setRoom(null); setRoomError(''); cleanRoomUrl(); setRoomOpen(false); progressKeyRef.current = '';
@@ -168,7 +282,7 @@ export default function App() {
             changed = true;
             return fresh;
           });
-          if (changed) localStorage.setItem('guess-who-recent-decks', JSON.stringify(next));
+          if (changed) scheduleStorageWrite('guess-who-recent-decks', () => JSON.stringify(next));
           return changed ? next : previous;
         });
         if (!roomRef.current) {
@@ -183,7 +297,15 @@ export default function App() {
               return preset.cards.find(c => c.id === previous.id || c.name === previous.name) || null;
             });
             const validIds = new Set(preset.cards.map(c => c.id));
-            setCrossed(previous => new Set([...previous].filter(id => validIds.has(id))));
+            updateCrossed(previous => {
+              let changed = false;
+              const kept: string[] = [];
+              for (const id of previous) {
+                if (validIds.has(id)) kept.push(id);
+                else changed = true;
+              }
+              return changed ? new Set(kept) : previous;
+            });
             return preset;
           });
         }
@@ -199,7 +321,14 @@ export default function App() {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('pagehide', flushStorageWrites);
+    window.addEventListener('beforeunload', flushStorageWrites);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pagehide', flushStorageWrites);
+      window.removeEventListener('beforeunload', flushStorageWrites);
+      flushStorageWrites();
+    };
   }, []);
 
   const handleCrownClick = () => {
@@ -229,6 +358,7 @@ export default function App() {
       if (target && !autoJoinRef.current) { autoJoinRef.current = true; setRoomOpen(true); void joinRoom(target, true); }
     });
     socket.on('disconnect', () => {
+      clearPendingProgress();
       setSocketConnected(false);
       if (roomRef.current) {
         roomRef.current = null; setRoom(null); cleanRoomUrl();
@@ -236,30 +366,57 @@ export default function App() {
       }
     });
     socket.on('room:state', (state: RoomState) => applyRoomState(state));
+    socket.on('room:progress', (progress: RoomProgressState) => applyRoomProgress(progress));
     socket.on('room:closed', (message: { error?: string }) => {
+      clearPendingProgress();
       roomRef.current = null; setRoom(null); cleanRoomUrl(); setRoomError(message.error || 'Комната закрыта.'); setRoomOpen(true);
     });
     socket.on('connect_error', () => setRoomError('Не удалось подключиться к серверу комнат.'));
     return () => {
+      clearPendingProgress();
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
       document.removeEventListener('visibilitychange', reconnectWhenVisible);
       window.removeEventListener('pageshow', reconnectOnPageShow);
       socket.removeAllListeners(); socket.disconnect(); socketRef.current = null;
     };
   }, []);
 
+  const hasPickedCard = Boolean(myCard);
+  const roomCode = room?.code;
+  const roomRoundId = room?.roundId;
+
   useEffect(() => {
-    const current = room;
     const socket = socketRef.current;
-    if (!current || !socket?.connected) { progressKeyRef.current = ''; return; }
-    const hasPickedCard = Boolean(myCard);
-    const key = `${current.code}:${current.roundId}:${crossed.size}:${hasPickedCard}:${deck.cards.length}`;
-    if (key === progressKeyRef.current) return;
-    progressKeyRef.current = key;
-    socket.emit('room:updateProgress', { code: current.code, remaining, hasPickedCard }, () => {});
-  }, [room?.code, room?.roundId, crossed.size, myCard, deck.cards.length, remaining]);
+    if (!roomCode || roomRoundId === undefined || !socketConnected || !socket?.connected) {
+      clearPendingProgress();
+      progressKeyRef.current = '';
+      return;
+    }
+    const key = `${roomCode}:${roomRoundId}:${remaining}:${hasPickedCard}:${deck.cards.length}`;
+    if (key === progressKeyRef.current) {
+      clearPendingProgress();
+      return;
+    }
+    pendingProgressRef.current = { code: roomCode, roundId: roomRoundId, remaining, hasPickedCard, key };
+    if (progressTimerRef.current !== null) return;
+    progressTimerRef.current = window.setTimeout(() => {
+      progressTimerRef.current = null;
+      const pending = pendingProgressRef.current;
+      pendingProgressRef.current = null;
+      const activeSocket = socketRef.current;
+      const activeRoom = roomRef.current;
+      if (!pending || !activeSocket?.connected || !activeRoom) return;
+      if (activeRoom.code !== pending.code || activeRoom.roundId !== pending.roundId) return;
+      if (pending.key === progressKeyRef.current) return;
+      progressKeyRef.current = pending.key;
+      activeSocket.emit('room:updateProgress', { code: pending.code, remaining: pending.remaining, hasPickedCard: pending.hasPickedCard }, () => {});
+    }, PROGRESS_THROTTLE_MS);
+  }, [roomCode, roomRoundId, socketConnected, remaining, hasPickedCard, deck.cards.length, clearPendingProgress]);
 
   const activateDeck = (next: Deck, message = `Колода «${next.theme}» готова`) => {
-    setDeck(next); setCrossed(new Set()); setMyCard(null); setHidden(false);
+    clearPendingProgress();
+    progressKeyRef.current = '';
+    setDeck(next); updateCrossed(new Set()); setMyCard(null); setHidden(false);
     setDetails(null); setSelectOpen(false); setPickerOpen(false); setGenerationError('');
     if (next.cards.some(card => Boolean(card.imageUrl))) setImagesVisible(true);
     playDeckReady();
@@ -295,15 +452,16 @@ export default function App() {
       const result = await response.json() as GenerateResponse & ApiError;
       if (!response.ok) throw new Error(result.error || 'Не удалось создать колоду.');
       const nextRecent = [result.deck, ...recentDecks.filter(item => item.theme.toLocaleLowerCase('ru') !== result.deck.theme.toLocaleLowerCase('ru'))].slice(0, 5);
-      setRecentDecks(nextRecent); localStorage.setItem('guess-who-recent-decks', JSON.stringify(nextRecent));
+      setRecentDecks(nextRecent); scheduleStorageWrite('guess-who-recent-decks', () => JSON.stringify(nextRecent));
       activateDeck(result.deck, result.cached ? 'Загружено из кэша' : `Колода «${result.deck.theme}» готова${result.source ? ` · ${result.source}` : ''}`);
     } catch (error) {
       const isTimeout = error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
       setGenerationError(isTimeout ? 'ИИ не успел собрать колоду вовремя. Попробуйте ещё раз.' : error instanceof Error ? error.message : 'Не удалось создать колоду.');
     } finally { window.clearTimeout(timeoutId); setGenerating(false); }
   };
-  const replaceCardTarget = async (rejected: CharacterCard, fromModal: boolean) => {
-    if (fromModal ? replacingCard : Boolean(busyCards[rejected.id])) return;
+  const replaceCardTarget = useCallback(async (rejected: CharacterCard, fromModal: boolean) => {
+    const activeDeck = deckRef.current;
+    if (fromModal ? replacingCard : Boolean(busyCardsRef.current[rejected.id])) return;
     if (fromModal) {
       setReplacingCard(true);
       setReplacementError('');
@@ -316,17 +474,22 @@ export default function App() {
       const response = await fetch('/api/decks/replace-card', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({ deckId: deck.id, theme: deck.theme, meta: deck.meta, cardId: rejected.id, cards: deck.cards, count: deck.cards.length > 16 ? 24 : 16, ...(deck.poolId ? { poolId: deck.poolId } : {}) })
+        body: JSON.stringify({ deckId: activeDeck.id, theme: activeDeck.theme, meta: activeDeck.meta, cardId: rejected.id, cards: activeDeck.cards, count: activeDeck.cards.length > 16 ? 24 : 16, ...(activeDeck.poolId ? { poolId: activeDeck.poolId } : {}) })
       });
       const result = await response.json() as ReplaceCardResponse & ApiError;
       if (!response.ok) throw new Error(result.error || 'Не удалось заменить карточку.');
       setDeck(previous => ({ ...previous, cards: result.cards }));
       setDetails(previous => previous?.id === rejected.id ? result.card : previous);
-      setCrossed(previous => { const next = new Set(previous); next.delete(rejected.id); return next; });
+      updateCrossed(previous => {
+        if (!previous.has(rejected.id)) return previous;
+        const next = new Set(previous);
+        next.delete(rejected.id);
+        return next;
+      });
       setMyCard(previous => previous?.id === rejected.id ? null : previous);
       setRecentDecks(previous => {
-        const next = previous.map(item => item.id === deck.id ? { ...item, cards: result.cards } : item);
-        localStorage.setItem('guess-who-recent-decks', JSON.stringify(next));
+        const next = previous.map(item => item.id === activeDeck.id ? { ...item, cards: result.cards } : item);
+        scheduleStorageWrite('guess-who-recent-decks', () => JSON.stringify(next));
         return next;
       });
       const currentRoom = roomRef.current;
@@ -349,12 +512,16 @@ export default function App() {
       if (fromModal) setReplacingCard(false);
       else setBusyCards(prev => { const next = { ...prev }; delete next[rejected.id]; return next; });
     }
-  };
+  }, [notify, replacingCard, requestRoomEvent, updateCrossed]);
   const replaceCard = () => {
     if (details) void replaceCardTarget(details, true);
   };
-  const handleNextPhoto = async (card: CharacterCard) => {
-    if (busyCards[card.id]) return;
+  const handleReplaceCard = useCallback((card: CharacterCard) => {
+    void replaceCardTarget(card, false);
+  }, [replaceCardTarget]);
+  const handleNextPhoto = useCallback(async (card: CharacterCard) => {
+    const activeDeck = deckRef.current;
+    if (busyCardsRef.current[card.id]) return;
     setBusyCards(prev => ({ ...prev, [card.id]: 'photo' }));
     const tried = triedPhotosRef.current[card.id] || [];
     if (card.imageUrl && !tried.includes(card.imageUrl)) {
@@ -363,13 +530,13 @@ export default function App() {
     const excludeUrls = Array.from(new Set([
       ...(card.imageUrl ? [card.imageUrl] : []),
       ...(triedPhotosRef.current[card.id] || []),
-      ...deck.cards.map(item => item.imageUrl).filter((url): url is string => Boolean(url)),
+      ...activeDeck.cards.map(item => item.imageUrl).filter((url): url is string => Boolean(url)),
     ]));
     try {
       const response = await fetch('/api/decks/next-photo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic: deck.theme, name: card.name, enName: card.enName, excludeUrls }),
+        body: JSON.stringify({ topic: activeDeck.theme, name: card.name, enName: card.enName, excludeUrls }),
       });
       const result = await response.json() as { imageUrl?: string; error?: string };
       if (!response.ok || !result.imageUrl) {
@@ -377,13 +544,13 @@ export default function App() {
       }
       triedPhotosRef.current[card.id] = [...(triedPhotosRef.current[card.id] || []), result.imageUrl];
       const updatedCard: CharacterCard = { ...card, imageUrl: result.imageUrl, imageStyle: card.imageStyle || 'portrait' };
-      const updatedCards = deck.cards.map(item => item.id === card.id ? updatedCard : item);
+      const updatedCards = activeDeck.cards.map(item => item.id === card.id ? updatedCard : item);
       setDeck(previous => ({ ...previous, cards: previous.cards.map(item => item.id === card.id ? updatedCard : item) }));
       setMyCard(previous => previous?.id === card.id ? updatedCard : previous);
       setDetails(previous => previous?.id === card.id ? updatedCard : previous);
       setRecentDecks(previous => {
-        const next = previous.map(item => item.id === deck.id ? { ...item, cards: updatedCards } : item);
-        localStorage.setItem('guess-who-recent-decks', JSON.stringify(next));
+        const next = previous.map(item => item.id === activeDeck.id ? { ...item, cards: updatedCards } : item);
+        scheduleStorageWrite('guess-who-recent-decks', () => JSON.stringify(next));
         return next;
       });
       const currentRoom = roomRef.current;
@@ -398,7 +565,7 @@ export default function App() {
     } finally {
       setBusyCards(prev => { const next = { ...prev }; delete next[card.id]; return next; });
     }
-  };
+  }, [notify, requestRoomEvent]);
   const chooseRandom = () => {
     const options = deck.cards.filter(card => card.id !== myCard?.id);
     if (options.length) { setMyCard(options[Math.floor(Math.random() * options.length)]); playSelectHero(); }
@@ -406,15 +573,19 @@ export default function App() {
   };
   const selectCard = (card: CharacterCard) => { setMyCard(card); setHidden(false); setSelectOpen(false); setDetails(null); playSelectHero(); };
   const reset = () => {
-    if (crossed.size && window.confirm(`Снять вычеркивание со всех ${crossed.size} карт?`)) { setCrossed(new Set()); playReset(); }
+    if (crossed.size && window.confirm(`Снять вычеркивание со всех ${crossed.size} карт?`)) { updateCrossed(new Set()); playReset(); }
   };
-  const toggleCrossed = (id: string) => setCrossed(previous => {
-    const next = new Set(previous);
+  const toggleCrossed = useCallback((id: string) => {
+    const next = new Set(crossedRef.current);
     const eliminated = !next.has(id);
     if (eliminated) next.add(id); else next.delete(id);
+    updateCrossed(next);
     playCardFlip(eliminated);
-    return next;
-  });
+  }, [updateCrossed]);
+  const openDetails = useCallback((card: CharacterCard) => {
+    setReplacementError('');
+    setDetails(card);
+  }, []);
   const submitCommunityDeck = async () => {
     const key = `${deck.id}:${deck.theme}`;
     if (!deck.id.startsWith('ai-') || submittingCommunity || submittedKeys.has(key)) return;
@@ -453,7 +624,7 @@ export default function App() {
     const result = await requestRoomEvent('room:newRound', { code: room.code });
     if (!result.ok) setRoomError(result.error);
   };
-  const saveNickname = (value: string) => { setNickname(value); localStorage.setItem('guess-who-nickname', value); };
+  const saveNickname = (value: string) => { setNickname(value); scheduleStorageWrite('guess-who-nickname', () => value); };
   const opponents = room?.players.filter(player => player.id !== socketRef.current?.id) || [];
   const roomLink = room ? `${window.location.origin}/?room=${room.code}` : '';
 
@@ -490,7 +661,7 @@ export default function App() {
     </header>
 
     <main className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-7"><div className="mb-4 flex items-end justify-between gap-4"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-violet-300">Детективная игра</p><h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">Кто перед тобой?</h2></div><p className="hidden text-xs text-slate-500 sm:block">Нажми на карточку, чтобы исключить героя</p></div>
-      <div className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 ${deck.cards.length>16?'xl:grid-cols-6':''}`}>{deck.cards.map((card,index)=>{const isCrossed=crossed.has(card.id);const cardBusy=busyCards[card.id];return <article key={card.id} role="button" tabIndex={0} aria-label={`${card.name}${isCrossed?', вычеркнут':''}`} aria-pressed={isCrossed} onClick={()=>toggleCrossed(card.id)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCrossed(card.id);}}} className={`card-enter group relative min-h-[142px] cursor-pointer overflow-hidden rounded-xl border p-3 transition-all duration-200 sm:min-h-[166px] sm:p-4 ${isCrossed?'scale-[.98] border-white/[.04] bg-[#111319]/60 opacity-40 grayscale':'border-white/[.085] bg-[#151821]/90 hover:-translate-y-0.5 hover:border-white/20 hover:bg-[#1a1e29]'}`} style={{animationDelay:`${index*25}ms`}}><div className="absolute inset-x-0 top-0 z-20 h-[3px]" style={{backgroundColor:card.accentColor}}/><div className="absolute right-2 top-2 z-20 flex items-center gap-1">{canEditAiCards&&<div className={`flex items-center gap-1 transition-opacity duration-200 ${cardBusy?'opacity-100':'touch-action-visible opacity-75 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'}`}><button type="button" title="Другое фото" aria-label={`Другое фото: ${card.name}`} disabled={Boolean(cardBusy)} onClick={event=>{event.stopPropagation();void handleNextPhoto(card);}} className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/65 text-white/90 hover:bg-black/85 disabled:opacity-60">{cardBusy==='photo'?<LoaderCircle size={13} className="animate-spin"/>:<RefreshCw size={13}/>}</button><button type="button" title="Заменить карточку" aria-label={`Заменить карточку: ${card.name}`} disabled={Boolean(cardBusy)} onClick={event=>{event.stopPropagation();void replaceCardTarget(card,false);}} className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/65 text-white/90 hover:bg-black/85 disabled:opacity-60">{cardBusy==='replace'?<LoaderCircle size={13} className="animate-spin"/>:<Shuffle size={13}/>}</button></div>}{card.dossier.facts.length>0&&<button aria-label={`Досье: ${card.name}`} onClick={event=>{event.stopPropagation();setDetails(card);}} className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/55 text-white/90 hover:bg-black/75"><Info size={14}/></button>}</div><CardAvatar src={showGridMedia ? card.imageUrl : undefined} alt={card.name} size="lg" variant="grid" imageStyle={card.imageStyle} accentColor={card.accentColor} crossed={isCrossed} compact={deck.cards.length>16} showPlaceholder={showGridMedia} portraitFrame={portraitGridMedia} priority={index<4}/><div className="mb-3 mt-1 pr-7"><div className="min-w-0"><h3 className={`text-sm font-bold leading-tight text-slate-100 sm:text-base ${isCrossed?'line-through decoration-rose-300/80 decoration-2':''}`}>{card.name}</h3><p className="mt-1.5 text-[10px] font-medium text-slate-400 sm:text-xs">{card.tagline}</p></div></div><div className="flex flex-wrap gap-1">{card.tags.map(tag=><span key={tag} className="rounded-md border border-white/[.055] bg-white/[.045] px-1.5 py-1 text-[9px] text-slate-400 sm:text-[10px]">{tag}</span>)}</div>{isCrossed&&<div className="pointer-events-none absolute inset-0 grid place-items-center"><span className="rotate-[-12deg] rounded border border-rose-200/30 bg-rose-950/60 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-rose-200">Исключён</span></div>}</article>;})}</div>
+      <div className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 ${compactGrid?'xl:grid-cols-6':''}`}>{deck.cards.map((card,index)=><BoardCard key={card.id} card={card} index={index} isCrossed={crossed.has(card.id)} busyAction={busyCards[card.id]} canEditAiCards={canEditAiCards} showGridMedia={showGridMedia} portraitGridMedia={portraitGridMedia} compact={compactGrid} onToggleCrossed={toggleCrossed} onOpenDetails={openDetails} onNextPhoto={handleNextPhoto} onReplaceCard={handleReplaceCard}/>)}</div>
       <div className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-violet-300"/>Нажми «i» для досье — карточка останется на поле</div>
     </main>
 
@@ -510,8 +681,8 @@ export default function App() {
             <h3 className="text-sm font-bold text-slate-100">Своя тема (ИИ)</h3>
             <div className="flex items-center gap-2">
               <div className="inline-flex rounded-lg border border-white/10 bg-[#0e1016] p-0.5">
-                <button type="button" disabled={generating} onClick={()=>{setDeckSize(16);localStorage.setItem('guess-who-deck-size','16');}} className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deckSize===16?'bg-violet-300 text-slate-950':'text-slate-400 hover:text-white'}`}>16 карт</button>
-                <button type="button" disabled={generating} onClick={()=>{setDeckSize(24);localStorage.setItem('guess-who-deck-size','24');}} className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deckSize===24?'bg-violet-300 text-slate-950':'text-slate-400 hover:text-white'}`}>24 карты</button>
+                <button type="button" disabled={generating} onClick={()=>{setDeckSize(16);scheduleStorageWrite('guess-who-deck-size',()=>'16');}} className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deckSize===16?'bg-violet-300 text-slate-950':'text-slate-400 hover:text-white'}`}>16 карт</button>
+                <button type="button" disabled={generating} onClick={()=>{setDeckSize(24);scheduleStorageWrite('guess-who-deck-size',()=>'24');}} className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deckSize===24?'bg-violet-300 text-slate-950':'text-slate-400 hover:text-white'}`}>24 карты</button>
               </div>
             </div>
           </div>

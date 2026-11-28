@@ -5,25 +5,47 @@ import type { Deck } from '../types.js';
 
 export interface RoomPlayer { id: string; name: string; remaining: number; hasPickedCard: boolean; isHost: boolean }
 export interface RoomState { code: string; deck: Deck; roundId: number; players: RoomPlayer[]; updatedAt: number }
+export interface RoomProgressState { code: string; roundId: number; players: RoomPlayer[]; updatedAt: number }
 type Success = { ok: true; state: RoomState };
 type Failure = { ok: false; error: string };
 type Ack = (response: Success | Failure | { ok: true }) => void;
 interface Room { code: string; deck: Deck; roundId: number; players: RoomPlayer[]; updatedAt: number }
 interface RoomsPayload { code?: unknown; deck?: unknown; playerName?: unknown; remaining?: unknown; hasPickedCard?: unknown; oldCardId?: unknown; newCard?: unknown; cards?: unknown }
+interface ProgressThrottleState { lastBroadcastAt: number; timer: NodeJS.Timeout | null }
 
 const rooms = new Map<string, Room>();
 const socketRooms = new Map<string, string>();
+const socketProgressState = new Map<string, ProgressThrottleState>();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const staleAfterMs = 2 * 60 * 60 * 1000;
+const progressCoalesceMs = 100;
 
 function publicState(room: Room): RoomState {
   return { code: room.code, deck: room.deck, roundId: room.roundId, players: room.players.map(player => ({ ...player })), updatedAt: room.updatedAt };
+}
+function progressState(room: Room): RoomProgressState {
+  return { code: room.code, roundId: room.roundId, players: room.players.map(player => ({ ...player })), updatedAt: room.updatedAt };
 }
 function acknowledge(ack: Ack | undefined, result: Success | Failure | { ok: true }): void {
   if (typeof ack === 'function') ack(result);
 }
 function touch(room: Room): void { room.updatedAt = Date.now(); }
 function broadcast(io: Server, room: Room): void { io.to(room.code).emit('room:state', publicState(room)); }
+function broadcastProgress(io: Server, room: Room): void { io.to(room.code).emit('room:progress', progressState(room)); }
+function clearSocketProgressTimer(socketId: string, dropState = false): void {
+  const state = socketProgressState.get(socketId);
+  if (!state) return;
+  if (state.timer) {
+    clearTimeout(state.timer);
+    state.timer = null;
+  }
+  if (dropState) socketProgressState.delete(socketId);
+}
+function clearRoomProgressTimers(room: Room): void {
+  for (const player of room.players) {
+    clearSocketProgressTimer(player.id);
+  }
+}
 function findRoom(code: unknown): Room | undefined {
   if (typeof code !== 'string') return undefined;
   return rooms.get(code.trim().toUpperCase());
@@ -51,6 +73,7 @@ function makeCode(): string {
   return code;
 }
 function resetProgress(room: Room): void {
+  clearRoomProgressTimers(room);
   room.roundId += 1;
   for (const player of room.players) {
     player.remaining = room.deck.cards.length;
@@ -58,7 +81,8 @@ function resetProgress(room: Room): void {
   }
   touch(room);
 }
-function removeSocket(io: Server, socket: Socket): void {
+function removeSocket(io: Server, socket: Socket, dropProgressState = false): void {
+  clearSocketProgressTimer(socket.id, dropProgressState);
   const code = socketRooms.get(socket.id);
   if (!code) return;
   socketRooms.delete(socket.id);
@@ -137,11 +161,44 @@ export function attachRoomHandlers(io: Server): void {
       if (!player) return acknowledge(ack, { ok: false, error: 'Вы не состоите в этой комнате.' });
       const remaining = Number(payload.remaining);
       if (!Number.isInteger(remaining) || remaining < 0 || remaining > room.deck.cards.length || typeof payload.hasPickedCard !== 'boolean') return acknowledge(ack, { ok: false, error: 'Некорректный прогресс игры.' });
+
+      if (player.remaining === remaining && player.hasPickedCard === payload.hasPickedCard) {
+        return acknowledge(ack, { ok: true });
+      }
+
       player.remaining = remaining;
       player.hasPickedCard = payload.hasPickedCard;
       touch(room);
-      broadcast(io, room);
-      acknowledge(ack, { ok: true, state: publicState(room) });
+      acknowledge(ack, { ok: true });
+
+      let throttle = socketProgressState.get(socket.id);
+      if (!throttle) {
+        throttle = { lastBroadcastAt: 0, timer: null };
+        socketProgressState.set(socket.id, throttle);
+      }
+
+      const now = Date.now();
+      const elapsed = now - throttle.lastBroadcastAt;
+      if (!throttle.timer && elapsed >= progressCoalesceMs) {
+        throttle.lastBroadcastAt = now;
+        broadcastProgress(io, room);
+        return;
+      }
+
+      if (!throttle.timer) {
+        const scheduledRoundId = room.roundId;
+        const scheduledCode = room.code;
+        const delay = Math.max(10, progressCoalesceMs - elapsed);
+        throttle.timer = setTimeout(() => {
+          const currentThrottle = socketProgressState.get(socket.id);
+          if (currentThrottle) currentThrottle.timer = null;
+          const activeRoom = rooms.get(scheduledCode);
+          if (!activeRoom || activeRoom.roundId !== scheduledRoundId || socketRooms.get(socket.id) !== scheduledCode) return;
+          if (currentThrottle) currentThrottle.lastBroadcastAt = Date.now();
+          broadcastProgress(io, activeRoom);
+        }, delay);
+        throttle.timer.unref?.();
+      }
     });
 
     socket.on('room:replaceCard', (payload: RoomsPayload, ack?: Ack) => {
@@ -164,16 +221,20 @@ export function attachRoomHandlers(io: Server): void {
       acknowledge(ack, { ok: true, state: publicState(room) });
     });
 
-    socket.on('disconnect', () => removeSocket(io, socket));
+    socket.on('disconnect', () => removeSocket(io, socket, true));
   });
 
   const cleanup = setInterval(() => {
     const now = Date.now();
     for (const [code, room] of rooms) {
       if (now - room.updatedAt > staleAfterMs) {
+        clearRoomProgressTimers(room);
         io.to(code).emit('room:closed', { error: 'Срок действия комнаты истёк.' });
         io.in(code).socketsLeave(code);
-        for (const player of room.players) socketRooms.delete(player.id);
+        for (const player of room.players) {
+          socketRooms.delete(player.id);
+          socketProgressState.delete(player.id);
+        }
         rooms.delete(code);
       }
     }

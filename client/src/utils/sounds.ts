@@ -1,6 +1,8 @@
 const SOUND_STORAGE_KEY = 'guess-who-sound-enabled';
+const CARD_FLIP_COOLDOWN_MS = 40;
 
 let audioCtx: AudioContext | null = null;
+let lastCardFlipAt = 0;
 let soundEnabled = (() => {
   try {
     return localStorage.getItem(SOUND_STORAGE_KEY) !== 'false';
@@ -59,6 +61,15 @@ function playTone(
   amp.gain.setValueAtTime(0.0001, now);
   amp.gain.linearRampToValueAtTime(options.gain, now + 0.008);
   amp.gain.exponentialRampToValueAtTime(0.0001, now + options.duration);
+  osc.onended = () => {
+    osc.onended = null;
+    try {
+      osc.disconnect();
+      amp.disconnect();
+    } catch {
+      // Игнорируем повторное отключение узлов при закрытии контекста.
+    }
+  };
   osc.connect(amp);
   amp.connect(ctx.destination);
   osc.start(now);
@@ -83,6 +94,16 @@ function playFilteredTap(ctx: AudioContext, centerFreq: number, duration: number
   const now = ctx.currentTime + delay;
   amp.gain.setValueAtTime(gain, now);
   amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  source.onended = () => {
+    source.onended = null;
+    try {
+      source.disconnect();
+      filter.disconnect();
+      amp.disconnect();
+    } catch {
+      // Игнорируем повторное отключение узлов при закрытии контекста.
+    }
+  };
   source.connect(filter);
   filter.connect(amp);
   amp.connect(ctx.destination);
@@ -94,6 +115,9 @@ export function playCardFlip(eliminated: boolean): void {
   try {
     const ctx = getContext();
     if (!ctx) return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowMs - lastCardFlipAt < CARD_FLIP_COOLDOWN_MS) return;
+    lastCardFlipAt = nowMs;
     if (eliminated) {
       playFilteredTap(ctx, 680, 0.04, 0.14);
       playTone(ctx, { startFreq: 175, endFreq: 92, duration: 0.06, gain: 0.075, type: 'triangle' });
