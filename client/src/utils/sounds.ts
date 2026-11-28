@@ -178,3 +178,28 @@ export function playReset(): void {
     // Игнорируем ошибки Web Audio API.
   }
 }
+
+/** Тёплый победный перезвон при угадывании героя. */
+export function playGuessWin(): void {
+  try {
+    const ctx = getContext();
+    if (!ctx) return;
+    playTone(ctx, { startFreq: 523.25, duration: 0.18, gain: 0.07, type: 'triangle', delay: 0 });
+    playTone(ctx, { startFreq: 659.25, duration: 0.2, gain: 0.07, type: 'sine', delay: 0.08 });
+    playTone(ctx, { startFreq: 783.99, duration: 0.34, gain: 0.08, type: 'sine', delay: 0.16 });
+  } catch {
+    // Игнорируем ошибки Web Audio API.
+  }
+}
+
+/** Мягкий приглушённый двойной стук при промахе с догадкой. */
+export function playGuessMiss(): void {
+  try {
+    const ctx = getContext();
+    if (!ctx) return;
+    playTone(ctx, { startFreq: 196, endFreq: 146, duration: 0.11, gain: 0.075, type: 'triangle', delay: 0 });
+    playTone(ctx, { startFreq: 146, endFreq: 110, duration: 0.15, gain: 0.07, type: 'sine', delay: 0.1 });
+  } catch {
+    // Игнорируем ошибки Web Audio API.
+  }
+}

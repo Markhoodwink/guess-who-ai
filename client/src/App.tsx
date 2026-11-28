@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { QRCodeSVG } from 'qrcode.react';
-import { Check, ChevronDown, Crown, Copy, Eye, EyeOff, Image, ImageOff, LoaderCircle, RefreshCw, RotateCcw, Send, Shuffle, Sparkles, Users, Volume2, VolumeX, WandSparkles, X } from 'lucide-react';
+import { Check, ChevronDown, Crown, Copy, Eye, EyeOff, Image, ImageOff, LoaderCircle, RefreshCw, RotateCcw, Send, Shuffle, Sparkles, Target, Trophy, Users, Volume2, VolumeX, WandSparkles, X } from 'lucide-react';
 import { mockDeck } from './data/mockDeck';
 import type { CardPoolSummary, CharacterCard, CommunityDeck, Deck } from './types';
 import { BoardCard } from './components/BoardCard';
 import { CardAvatar } from './components/CardAvatar';
 import { DeckGeneratingState } from './components/DeckGeneratingState';
 import { AdminModal } from './components/AdminModal';
-import { isSoundEnabled, playCardFlip, playDeckReady, playReset, playRoomPing, playSelectHero, setSoundEnabled } from './utils/sounds';
-import type { RoomProgressState, RoomState } from './roomTypes';
+import { PartyHud, sortLeaderboard } from './components/PartyHud';
+import { isSoundEnabled, playCardFlip, playDeckReady, playGuessMiss, playGuessWin, playReset, playRoomPing, playSelectHero, setSoundEnabled } from './utils/sounds';
+import type { PartyAnswer, RoomMode, RoomPartyState, RoomProgressState, RoomState } from './roomTypes';
 
 type GenerateResponse = { deck: Deck; cached: boolean; source?: string };
 type ReplaceCardResponse = { card: CharacterCard; cards: CharacterCard[]; source: string };
 type ApiError = { error?: string };
-type RoomAck = { ok: true; state?: RoomState } | { ok: false; error: string };
+type RoomAck = { ok: true; state?: RoomState; secretCardId?: string | null } | { ok: false; error: string };
 
 const STORAGE_WRITE_DELAY_MS = 300;
 const PROGRESS_THROTTLE_MS = 150;
@@ -101,6 +102,13 @@ export default function App() {
   const [generationError, setGenerationError] = useState('');
   const [roomError, setRoomError] = useState('');
   const [notice, setNotice] = useState('');
+  const [hostSecretCardId, setHostSecretCardId] = useState<string | null>(null);
+  const [partySecretHidden, setPartySecretHidden] = useState(false);
+  const [guessMode, setGuessMode] = useState(false);
+  const [confirmSecretCard, setConfirmSecretCard] = useState<CharacterCard | null>(null);
+  const [confirmGuessCard, setConfirmGuessCard] = useState<CharacterCard | null>(null);
+  const [partyBusy, setPartyBusy] = useState(false);
+  const [dismissedRoundOverNumber, setDismissedRoundOverNumber] = useState<number | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const roomRef = useRef<RoomState | null>(null);
   const deckRef = useRef<Deck>(deck);
@@ -108,6 +116,7 @@ export default function App() {
   const crossedRef = useRef<Set<string>>(crossed);
   const busyCardsRef = useRef<Record<string, 'photo' | 'replace'>>(busyCards);
   busyCardsRef.current = busyCards;
+  const boardActionModeRef = useRef<'cross' | 'pick_secret' | 'guess'>('cross');
   const autoJoinRef = useRef(false);
   const progressKeyRef = useRef('');
   const progressTimerRef = useRef<number | null>(null);
@@ -156,6 +165,15 @@ export default function App() {
     window.history.replaceState({}, '', url.toString());
   };
 
+  const resetPartyUi = useCallback((clearSecret = false) => {
+    setGuessMode(false);
+    setConfirmSecretCard(null);
+    setConfirmGuessCard(null);
+    setPartySecretHidden(false);
+    setDismissedRoundOverNumber(null);
+    if (clearSecret) setHostSecretCardId(null);
+  }, []);
+
   const applyRoomProgress = useCallback((progress: RoomProgressState) => {
     const previous = roomRef.current;
     if (!previous || previous.code !== progress.code || previous.roundId !== progress.roundId) return;
@@ -163,6 +181,61 @@ export default function App() {
     roomRef.current = nextRoom;
     setRoom(nextRoom);
   }, []);
+
+  const applyRoomParty = useCallback((partyUpdate: RoomPartyState) => {
+    const previous = roomRef.current;
+    if (!previous || previous.code !== partyUpdate.code) return;
+    const roundChanged = previous.roundId !== partyUpdate.roundId;
+    const nextRoom: RoomState = {
+      ...previous,
+      roundId: partyUpdate.roundId,
+      mode: partyUpdate.mode,
+      party: partyUpdate.party,
+      players: partyUpdate.players,
+      updatedAt: partyUpdate.updatedAt,
+    };
+    roomRef.current = nextRoom;
+    setRoom(nextRoom);
+
+    if (roundChanged) {
+      clearPendingProgress();
+      progressKeyRef.current = '';
+      updateCrossed(new Set());
+      setMyCard(null);
+      setHidden(false);
+      resetPartyUi(partyUpdate.mode === 'classic');
+      playRoomPing();
+      if (previous.mode !== partyUpdate.mode) {
+        notify(partyUpdate.mode === 'host_vs_all' ? 'Режим: «Ведущий против всех»' : 'Режим: «Классика»');
+      }
+      return;
+    }
+
+    const prevPhase = previous.party?.phase;
+    const nextPhase = partyUpdate.party?.phase;
+    if (prevPhase !== 'round_over' && nextPhase === 'round_over') {
+      setGuessMode(false);
+      setConfirmGuessCard(null);
+      setDismissedRoundOverNumber(null);
+      if (partyUpdate.party?.roundResult?.winnerType === 'detective') playGuessWin();
+      else playGuessMiss();
+      return;
+    }
+
+    if (partyUpdate.notice) {
+      playGuessMiss();
+      notify(partyUpdate.notice);
+      return;
+    }
+
+    if (
+      (partyUpdate.party?.history.length || 0) > (previous.party?.history.length || 0)
+      || partyUpdate.party?.turnPlayerId !== previous.party?.turnPlayerId
+      || prevPhase !== nextPhase
+    ) {
+      playRoomPing();
+    }
+  }, [clearPendingProgress, notify, resetPartyUi, updateCrossed]);
 
   const applyRoomState = (next: RoomState) => {
     const previous = roomRef.current;
@@ -172,6 +245,7 @@ export default function App() {
       clearPendingProgress();
       progressKeyRef.current = '';
       setDeck(next.deck); updateCrossed(new Set()); setMyCard(null); setHidden(false);
+      resetPartyUi(true);
       if (next.deck.cards.some(card => Boolean(card.imageUrl))) setImagesVisible(true);
       return;
     }
@@ -179,6 +253,7 @@ export default function App() {
       clearPendingProgress();
       progressKeyRef.current = '';
       setDeck(next.deck); updateCrossed(new Set()); setMyCard(null); setHidden(false);
+      resetPartyUi(true);
       if (next.deck.cards.some(card => Boolean(card.imageUrl))) setImagesVisible(true);
       playRoomPing();
       if (previous.deck.id !== next.deck.id || previous.deck.theme !== next.deck.theme) notify(`Новая тема в комнате: «${next.deck.theme}»`);
@@ -244,6 +319,7 @@ export default function App() {
     const current = roomRef.current;
     if (current) await requestRoomEvent('room:leave', { code: current.code });
     roomRef.current = null; setRoom(null); setRoomError(''); cleanRoomUrl(); setRoomOpen(false); progressKeyRef.current = '';
+    resetPartyUi(true);
     notify('Вы вышли из комнаты');
   };
 
@@ -362,13 +438,22 @@ export default function App() {
       setSocketConnected(false);
       if (roomRef.current) {
         roomRef.current = null; setRoom(null); cleanRoomUrl();
+        resetPartyUi(true);
         notify('Соединение с комнатой потеряно');
       }
     });
     socket.on('room:state', (state: RoomState) => applyRoomState(state));
     socket.on('room:progress', (progress: RoomProgressState) => applyRoomProgress(progress));
+    socket.on('room:party', (partyUpdate: RoomPartyState) => applyRoomParty(partyUpdate));
+    socket.on('room:hostSecret', (payload: { secretCardId?: string | null }) => {
+      setHostSecretCardId(payload?.secretCardId ?? null);
+    });
+    socket.on('room:notice', (payload: { message?: string }) => {
+      if (payload?.message) notify(payload.message);
+    });
     socket.on('room:closed', (message: { error?: string }) => {
       clearPendingProgress();
+      resetPartyUi(true);
       roomRef.current = null; setRoom(null); cleanRoomUrl(); setRoomError(message.error || 'Комната закрыта.'); setRoomOpen(true);
     });
     socket.on('connect_error', () => setRoomError('Не удалось подключиться к серверу комнат.'));
@@ -576,6 +661,17 @@ export default function App() {
     if (crossed.size && window.confirm(`Снять вычеркивание со всех ${crossed.size} карт?`)) { updateCrossed(new Set()); playReset(); }
   };
   const toggleCrossed = useCallback((id: string) => {
+    const mode = boardActionModeRef.current;
+    if (mode === 'pick_secret') {
+      const target = deckRef.current.cards.find(card => card.id === id);
+      if (target) setConfirmSecretCard(target);
+      return;
+    }
+    if (mode === 'guess') {
+      const target = deckRef.current.cards.find(card => card.id === id);
+      if (target) setConfirmGuessCard(target);
+      return;
+    }
     const next = new Set(crossedRef.current);
     const eliminated = !next.has(id);
     if (eliminated) next.add(id); else next.delete(id);
@@ -621,11 +717,97 @@ export default function App() {
   };
   const startNewRound = async () => {
     if (!room || !window.confirm('Начать новый раунд для всех игроков?')) return;
-    const result = await requestRoomEvent('room:newRound', { code: room.code });
+    const event = room.mode === 'host_vs_all' ? 'room:nextPartyRound' : 'room:newRound';
+    const result = await requestRoomEvent(event, { code: room.code });
     if (!result.ok) setRoomError(result.error);
   };
+  const handleSetRoomMode = async (mode: RoomMode) => {
+    if (!room || partyBusy || room.mode === mode) return;
+    setPartyBusy(true);
+    setRoomError('');
+    try {
+      const result = await requestRoomEvent('room:setMode', { code: room.code, mode });
+      if (!result.ok) { setRoomError(result.error); notify(result.error); }
+    } finally {
+      setPartyBusy(false);
+    }
+  };
+  const handlePickSecret = async (card: CharacterCard) => {
+    if (!room || partyBusy) return;
+    setPartyBusy(true);
+    try {
+      const result = await requestRoomEvent('room:hostPickSecret', { code: room.code, cardId: card.id });
+      if (!result.ok) { notify(result.error); return; }
+      setHostSecretCardId(result.secretCardId ?? card.id);
+      setConfirmSecretCard(null);
+      setPartySecretHidden(false);
+      playSelectHero();
+      notify(`Герой «${card.name}» загадан!`);
+    } finally {
+      setPartyBusy(false);
+    }
+  };
+  const handlePickRandomSecret = () => {
+    if (!deck.cards.length || partyBusy) return;
+    const chosen = deck.cards[Math.floor(Math.random() * deck.cards.length)];
+    void handlePickSecret(chosen);
+  };
+  const handleAskQuestion = async (text: string): Promise<boolean> => {
+    if (!room || partyBusy) return false;
+    setPartyBusy(true);
+    try {
+      const result = await requestRoomEvent('room:askQuestion', { code: room.code, text });
+      if (!result.ok) { notify(result.error); return false; }
+      return true;
+    } finally {
+      setPartyBusy(false);
+    }
+  };
+  const handleHostAnswer = async (answer: PartyAnswer) => {
+    if (!room || partyBusy) return;
+    setPartyBusy(true);
+    try {
+      const result = await requestRoomEvent('room:hostAnswer', { code: room.code, answer });
+      if (!result.ok) notify(result.error);
+    } finally {
+      setPartyBusy(false);
+    }
+  };
+  const handleSkipTurn = async () => {
+    if (!room || partyBusy) return;
+    setPartyBusy(true);
+    try {
+      const result = await requestRoomEvent('room:skipTurn', { code: room.code });
+      if (!result.ok) notify(result.error);
+    } finally {
+      setPartyBusy(false);
+    }
+  };
+  const handleSubmitGuess = async (card: CharacterCard) => {
+    if (!room || partyBusy) return;
+    setPartyBusy(true);
+    try {
+      const result = await requestRoomEvent('room:submitGuess', { code: room.code, cardId: card.id });
+      if (!result.ok) { notify(result.error); return; }
+      setConfirmGuessCard(null);
+      setGuessMode(false);
+    } finally {
+      setPartyBusy(false);
+    }
+  };
+  const handleNextPartyRound = async () => {
+    if (!room || partyBusy) return;
+    setPartyBusy(true);
+    try {
+      const result = await requestRoomEvent('room:nextPartyRound', { code: room.code });
+      if (!result.ok) notify(result.error);
+    } finally {
+      setPartyBusy(false);
+    }
+  };
   const saveNickname = (value: string) => { setNickname(value); scheduleStorageWrite('guess-who-nickname', () => value); };
-  const opponents = room?.players.filter(player => player.id !== socketRef.current?.id) || [];
+  const mySocketId = socketRef.current?.id || '';
+  const opponents = room?.players.filter(player => player.id !== mySocketId) || [];
   const roomLink = room ? `${window.location.origin}/?room=${room.code}` : '';
 
   const preferredCategories = ['Игры', 'Кино и сериалы', 'Аниме', 'Правители', 'Блогеры', 'Музыканты'];
@@ -641,7 +823,20 @@ export default function App() {
       : presets.filter(item => item.category === category).length + pools.filter(item => item.category === category).length;
   const formatDeckTitle = (title: string) => title ? title.charAt(0).toLocaleUpperCase('ru') + title.slice(1) : title;
   const currentDeckSubmitKey = `${deck.id}:${deck.theme}`;
-  const myRoomPlayer = room?.players.find(player => player.id === socketRef.current?.id);
+  const myRoomPlayer = room?.players.find(player => player.id === mySocketId);
+  const isPartyMode = room?.mode === 'host_vs_all' && Boolean(room.party);
+  const isPartyPickingHost = Boolean(isPartyMode && room?.party?.phase === 'picking' && room.party.hostPlayerId === mySocketId);
+  boardActionModeRef.current = isPartyPickingHost ? 'pick_secret' : (isPartyMode && guessMode ? 'guess' : 'cross');
+  const hostSecretCard = hostSecretCardId ? deck.cards.find(card => card.id === hostSecretCardId) || null : null;
+  const partyRoundResult = isPartyMode && room?.party?.phase === 'round_over' ? room.party.roundResult : null;
+  const revealedSecretCard = partyRoundResult ? deck.cards.find(card => card.id === partyRoundResult.secretCardId) || null : null;
+  const showRoundOverModal = Boolean(
+    isPartyMode
+    && room?.party?.phase === 'round_over'
+    && partyRoundResult
+    && dismissedRoundOverNumber !== room.party.roundNumber
+  );
+  const sortedRoomPlayers = room ? sortLeaderboard(room.players) : [];
   const canEditAiCards = deck.id.startsWith('ai-') && (!room || Boolean(myRoomPlayer?.isHost));
   const canSuggestCommunity = deck.id.startsWith('ai-');
   const alreadySuggested = submittedKeys.has(currentDeckSubmitKey);
@@ -652,11 +847,13 @@ export default function App() {
           <div className="flex min-w-0 items-center gap-3"><button type="button" onClick={handleCrownClick} aria-label="Угадай кто?" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-300/10 text-amber-200"><Crown size={19}/></button><div className="min-w-0"><h1 className="truncate text-sm font-bold tracking-wide text-white sm:text-base">{deck.theme}</h1><div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400"><span>Осталось: <span className="font-semibold text-slate-200">{remaining} / {deck.cards.length}</span></span>{canSuggestCommunity&&(alreadySuggested?<span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-200"><Check size={10}/>Отправлено на проверку</span>:<button type="button" disabled={submittingCommunity} onClick={()=>void submitCommunityDeck()} className="inline-flex items-center gap-1 rounded-full border border-violet-300/25 bg-violet-300/10 px-2 py-0.5 text-[10px] font-semibold text-violet-200 hover:bg-violet-300/20 disabled:opacity-50"><Send size={10}/>{submittingCommunity?'Отправляем...':'Предложить в каталог'}</button>)}</div></div></div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2"><button type="button" onClick={toggleSound} title={soundOn?'Выключить звук':'Включить звук'} aria-label={soundOn?'Выключить звук':'Включить звук'} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/[.06]">{soundOn?<Volume2 size={15}/>:<VolumeX size={15}/>}</button>{deckHasImages&&<button type="button" onClick={()=>setImagesVisible(!showImages)} title={showImages?'Скрыть фото':'Показать фото'} aria-label={showImages?'Скрыть фото':'Показать фото'} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/[.06]">{showImages?<Image size={15}/>:<ImageOff size={15}/>}</button>}{deck.poolId&&<button disabled={rollingPool} onClick={()=>void rollPool(deck.poolId!,pools.find(pool=>pool.id===deck.poolId)?.name,deck.cards.length===24?24:16)} className="flex items-center gap-1 rounded-lg border border-emerald-200/20 bg-emerald-300/[.08] px-2.5 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-300/[.14] disabled:opacity-50 sm:gap-1.5"><Shuffle size={14}/><span>{`Новые ${deck.cards.length}`}</span></button>}<button onClick={() => setPickerOpen(true)} className="flex items-center gap-1 rounded-lg bg-violet-300 px-2.5 py-2 text-xs font-bold text-slate-950 hover:bg-violet-200 sm:gap-1.5 sm:px-3 sm:text-sm"><WandSparkles size={14}/><span className="hidden sm:inline">Сменить тему</span><span className="sm:hidden">Тема</span></button><button onClick={() => { setRoomError(''); setRoomOpen(true); }} className={`flex items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-bold sm:gap-1.5 sm:px-3 sm:text-sm ${room?'border-emerald-300/25 bg-emerald-300/10 text-emerald-100':'border-white/10 text-slate-200 hover:bg-white/[.06]'}`}><Users size={14}/>{room?<><span>{room.code}</span><span className="text-emerald-200/70">· {room.players.length}</span></>:'Комната'}</button><button onClick={reset} disabled={!crossed.size} className="flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-2 text-xs font-medium text-slate-300 hover:text-rose-200 disabled:opacity-40 sm:gap-2 sm:px-3 sm:text-sm"><RotateCcw size={14}/><span className="hidden sm:inline">Сбросить поле</span><span className="sm:hidden">Сброс</span></button></div>
         </div>
-        {room&&<div className="mt-2 flex gap-2 overflow-x-auto pb-0.5 text-[10px] sm:text-xs">{opponents.length ? opponents.map(player=><div key={player.id} className="shrink-0 rounded-full border border-white/[.08] bg-white/[.035] px-2.5 py-1 text-slate-300"><span className="font-semibold">{player.name}:</span> {player.remaining} / {room.deck.cards.length} · {player.hasPickedCard?'герой выбран':'выбирает героя'}</div>) : <div className="shrink-0 rounded-full border border-white/[.08] bg-white/[.035] px-2.5 py-1 text-slate-500">Ожидаем соперника...</div>}</div>}
-        <div className="mt-3 rounded-xl border border-white/[.07] bg-white/[.035] p-3 sm:flex sm:items-center sm:justify-between sm:gap-4"><div className="flex min-w-0 items-center gap-3"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet-300/10 text-violet-200"><Sparkles size={16}/></div><div className="min-w-0 flex-1"><div className="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Мой персонаж</div>{myCard?<div className="mt-0.5 flex min-w-0 items-center gap-2"><div role="button" tabIndex={0} aria-label={hidden?'Персонаж скрыт':myCard.name} aria-pressed={hidden} onClick={()=>setHidden(!hidden)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setHidden(!hidden);}}} className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md py-1 pr-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">{hidden?<span className="flex items-center gap-2 text-sm font-medium text-slate-400"><EyeOff size={16}/><span>Персонаж скрыт</span></span>:<><span className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor:myCard.accentColor}}/><CardAvatar src={showImages ? myCard.imageUrl : undefined} alt={myCard.name} size="sm" imageStyle={myCard.imageStyle} accentColor={myCard.accentColor} showPlaceholder={showImages}/><span className="truncate text-sm font-semibold text-slate-100">{myCard.name}</span></>}</div><button onClick={()=>setHidden(!hidden)} aria-label={hidden?'Показать персонажа':'Скрыть персонажа'} className="rounded p-1 text-slate-400 hover:bg-white/10 hover:text-white">{hidden?<Eye size={15}/>:<EyeOff size={15}/>}</button></div>:<div className="mt-0.5 text-xs text-slate-400">Выберите героя вручную или случайно</div>}</div></div>
+        {room&&!isPartyMode&&<div className="mt-2 flex gap-2 overflow-x-auto pb-0.5 text-[10px] sm:text-xs">{opponents.length ? opponents.map(player=><div key={player.id} className="shrink-0 rounded-full border border-white/[.08] bg-white/[.035] px-2.5 py-1 text-slate-300"><span className="font-semibold">{player.name}:</span> {player.remaining} / {room.deck.cards.length} · {player.hasPickedCard?'герой выбран':'выбирает героя'}</div>) : <div className="shrink-0 rounded-full border border-white/[.08] bg-white/[.035] px-2.5 py-1 text-slate-500">Ожидаем соперника...</div>}</div>}
+        {room&&isPartyMode&&<div className="mt-2 flex gap-2 overflow-x-auto pb-0.5 text-[10px] sm:text-xs">{opponents.length ? opponents.map(player=>{const isHostRole=player.id===room.party?.hostPlayerId;return <div key={player.id} className="shrink-0 rounded-full border border-white/[.08] bg-white/[.035] px-2.5 py-1 text-slate-300"><span className="font-semibold">{player.name}:</span> {isHostRole?'ведущий':`${player.remaining} / ${room.deck.cards.length}${player.guessUsed?' · мимо':''}`} · {player.score} очк.</div>;}) : <div className="shrink-0 rounded-full border border-white/[.08] bg-white/[.035] px-2.5 py-1 text-slate-500">Пригласите друзей в комнату…</div>}</div>}
+        {isPartyMode&&room&&<PartyHud room={room} myId={mySocketId} secretCard={hostSecretCard} secretHidden={partySecretHidden} onToggleSecretHidden={()=>setPartySecretHidden(prev=>!prev)} guessMode={guessMode} onToggleGuessMode={()=>setGuessMode(prev=>!prev)} onPickRandomSecret={handlePickRandomSecret} onAskQuestion={handleAskQuestion} onHostAnswer={handleHostAnswer} onSkipTurn={handleSkipTurn} onNextRound={handleNextPartyRound} onOpenRoundSummary={()=>setDismissedRoundOverNumber(null)} showImages={showImages} busy={partyBusy}/>}
+        {!isPartyMode&&<div className="mt-3 rounded-xl border border-white/[.07] bg-white/[.035] p-3 sm:flex sm:items-center sm:justify-between sm:gap-4"><div className="flex min-w-0 items-center gap-3"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet-300/10 text-violet-200"><Sparkles size={16}/></div><div className="min-w-0 flex-1"><div className="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Мой персонаж</div>{myCard?<div className="mt-0.5 flex min-w-0 items-center gap-2"><div role="button" tabIndex={0} aria-label={hidden?'Персонаж скрыт':myCard.name} aria-pressed={hidden} onClick={()=>setHidden(!hidden)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setHidden(!hidden);}}} className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md py-1 pr-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">{hidden?<span className="flex items-center gap-2 text-sm font-medium text-slate-400"><EyeOff size={16}/><span>Персонаж скрыт</span></span>:<><span className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor:myCard.accentColor}}/><CardAvatar src={showImages ? myCard.imageUrl : undefined} alt={myCard.name} size="sm" imageStyle={myCard.imageStyle} accentColor={myCard.accentColor} showPlaceholder={showImages}/><span className="truncate text-sm font-semibold text-slate-100">{myCard.name}</span></>}</div><button onClick={()=>setHidden(!hidden)} aria-label={hidden?'Показать персонажа':'Скрыть персонажа'} className="rounded p-1 text-slate-400 hover:bg-white/10 hover:text-white">{hidden?<Eye size={15}/>:<EyeOff size={15}/>}</button></div>:<div className="mt-0.5 text-xs text-slate-400">Выберите героя вручную или случайно</div>}</div></div>
           <div className="mt-3 flex gap-2 sm:mt-0">{myCard?<><button onClick={()=>setSelectOpen(!selectOpen)} className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[.06]">Сменить <ChevronDown size={14}/></button><button onClick={chooseRandom} aria-label="Случайный персонаж" className="rounded-lg border border-white/10 px-3 py-2 text-slate-300 hover:bg-white/[.06]"><Shuffle size={14}/></button></>:<button onClick={chooseRandom} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-violet-300 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-violet-200"><Shuffle size={14}/>Случайный</button>}</div>
           {selectOpen&&<div className="mt-3 grid max-h-36 grid-cols-2 gap-1 overflow-y-auto border-t border-white/[.07] pt-2 sm:absolute sm:right-6 sm:top-[112px] sm:z-30 sm:w-80 sm:rounded-xl sm:border sm:bg-[#171a23] sm:p-2">{deck.cards.map(card=><button key={card.id} onClick={()=>selectCard(card)} className="truncate rounded-md px-2 py-1.5 text-left text-xs text-slate-300 hover:bg-white/10">{card.name}</button>)}</div>}
-        </div>
+        </div>}
       </div>
     </header>
 
@@ -666,7 +863,26 @@ export default function App() {
     </main>
 
     {roomOpen&&<div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>setRoomOpen(false)}><section role="dialog" aria-modal="true" aria-labelledby="room-title" onClick={event=>event.stopPropagation()} className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-200">Совместная игра</p><h2 id="room-title" className="mt-1 text-xl font-bold text-white">{room?'Комната':'Игра с друзьями'}</h2></div><button aria-label="Закрыть" onClick={()=>setRoomOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><X size={18}/></button></div>
-      {!room?<><label className="block text-xs font-medium text-slate-400">Ваше имя (необязательно)<input value={nickname} onChange={event=>saveNickname(event.target.value)} maxLength={24} placeholder="Ваше имя (необязательно)" className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#0e1016] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-emerald-200/40"/></label><button disabled={!socketConnected} onClick={()=>void createRoom()} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Users size={16}/>Создать комнату</button><div className="my-5 flex items-center gap-3 text-[10px] uppercase tracking-widest text-slate-600"><span className="h-px flex-1 bg-white/10"/>или войдите по коду<span className="h-px flex-1 bg-white/10"/></div><form onSubmit={event=>{event.preventDefault();void joinRoom(roomCodeInput);}} className="flex gap-2"><input aria-label="Код комнаты" value={roomCodeInput} onChange={event=>setRoomCodeInput(event.target.value.toUpperCase().replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g,'').slice(0,4))} maxLength={4} placeholder="КОД" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0e1016] px-3 py-2.5 text-center font-mono text-lg font-bold tracking-[.35em] text-white outline-none placeholder:text-slate-600"/><button disabled={!socketConnected||roomCodeInput.length!==4} className="rounded-lg border border-white/10 px-5 text-sm font-bold text-slate-100 disabled:opacity-40">Войти</button></form>{!socketConnected&&<p className="mt-3 text-xs text-slate-500">Подключаемся к серверу комнат…</p>}</>:<><div className="grid gap-5 sm:grid-cols-[1fr_auto]"><div><p className="text-xs text-slate-500">Код комнаты</p><div className="mt-1 font-mono text-4xl font-black tracking-[.2em] text-white">{room.code}</div><button onClick={()=>void copyRoomLink()} className="mt-3 flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[.05]"><Copy size={14}/>Скопировать ссылку</button><p className="mt-2 break-all text-[10px] text-slate-600">{roomLink}</p></div><div className="mx-auto rounded-xl bg-white p-3 text-center"><QRCodeSVG value={roomLink} size={144} level="H" marginSize={3}/><p className="mt-2 text-[10px] font-medium text-slate-700">Отсканируйте с телефона друга</p></div></div><div className="mt-5"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Игроки · {room.players.length}</h3><ul className="space-y-2">{room.players.map(player=><li key={player.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/[.06] bg-white/[.025] px-3 py-2"><span className="min-w-0 truncate text-sm font-semibold text-slate-200">{player.name}{player.id===socketRef.current?.id?' (вы)':''}{player.isHost&&<span className="ml-2 rounded-full bg-amber-300/10 px-2 py-0.5 text-[9px] text-amber-200">Ведущий</span>}</span><span className="shrink-0 text-right text-[10px] text-slate-400">осталось {player.remaining} / {room.deck.cards.length}<span className={`ml-2 rounded-full px-2 py-1 ${player.hasPickedCard?'bg-emerald-300/10 text-emerald-200':'bg-white/[.06] text-slate-400'}`}>{player.hasPickedCard?'Герой выбран':'Выбирает героя'}</span></span></li>)}</ul></div><div className="mt-5 grid gap-2 sm:grid-cols-2"><button onClick={()=>void startNewRound()} className="rounded-lg bg-violet-300 px-3 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-40">Новый раунд для всех</button><button onClick={()=>void leaveRoom()} className="rounded-lg border border-rose-200/15 px-3 py-2.5 text-xs font-semibold text-rose-200 hover:bg-rose-300/[.06]">Выйти из комнаты</button></div></>}
+      {!room?<><label className="block text-xs font-medium text-slate-400">Ваше имя (необязательно)<input value={nickname} onChange={event=>saveNickname(event.target.value)} maxLength={24} placeholder="Ваше имя (необязательно)" className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#0e1016] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-emerald-200/40"/></label><button disabled={!socketConnected} onClick={()=>void createRoom()} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Users size={16}/>Создать комнату</button><div className="my-5 flex items-center gap-3 text-[10px] uppercase tracking-widest text-slate-600"><span className="h-px flex-1 bg-white/10"/>или войдите по коду<span className="h-px flex-1 bg-white/10"/></div><form onSubmit={event=>{event.preventDefault();void joinRoom(roomCodeInput);}} className="flex gap-2"><input aria-label="Код комнаты" value={roomCodeInput} onChange={event=>setRoomCodeInput(event.target.value.toUpperCase().replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g,'').slice(0,4))} maxLength={4} placeholder="КОД" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0e1016] px-3 py-2.5 text-center font-mono text-lg font-bold tracking-[.35em] text-white outline-none placeholder:text-slate-600"/><button disabled={!socketConnected||roomCodeInput.length!==4} className="rounded-lg border border-white/10 px-5 text-sm font-bold text-slate-100 disabled:opacity-40">Войти</button></form>{!socketConnected&&<p className="mt-3 text-xs text-slate-500">Подключаемся к серверу комнат…</p>}</>:<><div className="grid gap-5 sm:grid-cols-[1fr_auto]"><div><p className="text-xs text-slate-500">Код комнаты</p><div className="mt-1 font-mono text-4xl font-black tracking-[.2em] text-white">{room.code}</div><button onClick={()=>void copyRoomLink()} className="mt-3 flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[.05]"><Copy size={14}/>Скопировать ссылку</button><p className="mt-2 break-all text-[10px] text-slate-600">{roomLink}</p></div><div className="mx-auto rounded-xl bg-white p-3 text-center"><QRCodeSVG value={roomLink} size={144} level="H" marginSize={3}/><p className="mt-2 text-[10px] font-medium text-slate-700">Отсканируйте с телефона друга</p></div></div>
+        <div className="mt-5 rounded-xl border border-white/[.08] bg-white/[.025] p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Режим игры</h3>
+            {!myRoomPlayer?.isHost&&<span className="text-[10px] text-slate-500">Выбирает создатель</span>}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button type="button" disabled={!myRoomPlayer?.isHost||partyBusy} onClick={()=>void handleSetRoomMode('classic')} className={`rounded-lg border p-2.5 text-left transition-colors disabled:opacity-75 ${room.mode==='classic'?'border-violet-300/45 bg-violet-300/15 text-white':'border-white/10 bg-[#0e1016] text-slate-300 hover:border-white/20'}`}>
+              <div className="text-xs font-bold">Классика</div>
+              <div className="mt-0.5 text-[11px] text-slate-400">Каждый загадывает своего героя и задаёт вопросы</div>
+            </button>
+            <button type="button" disabled={!myRoomPlayer?.isHost||partyBusy} onClick={()=>void handleSetRoomMode('host_vs_all')} className={`rounded-lg border p-2.5 text-left transition-colors disabled:opacity-75 ${room.mode==='host_vs_all'?'border-amber-300/45 bg-amber-300/15 text-white':'border-white/10 bg-[#0e1016] text-slate-300 hover:border-white/20'}`}>
+              <div className="text-xs font-bold">Ведущий против всех</div>
+              <div className="mt-0.5 text-[11px] text-slate-400">Один ведущий загадывает героя, остальные угадывают</div>
+            </button>
+          </div>
+        </div>
+        <div className="mt-5"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Игроки · {room.players.length}</h3><ul className="space-y-2">{room.players.map(player=>{const isPartyRoundHost=isPartyMode&&player.id===room.party?.hostPlayerId;return <li key={player.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/[.06] bg-white/[.025] px-3 py-2"><span className="min-w-0 truncate text-sm font-semibold text-slate-200">{player.name}{player.id===mySocketId?' (вы)':''}{player.isHost&&<span className="ml-2 rounded-full bg-amber-300/10 px-2 py-0.5 text-[9px] text-amber-200">Создатель</span>}{isPartyRoundHost&&<span className="ml-1.5 rounded-full bg-violet-300/15 px-2 py-0.5 text-[9px] text-violet-200">Ведущий</span>}</span><span className="shrink-0 text-right text-[10px] text-slate-400">{isPartyMode?`${player.score} очк.`:`осталось ${player.remaining} / ${room.deck.cards.length}`}<span className={`ml-2 rounded-full px-2 py-1 ${isPartyMode?(isPartyRoundHost?'bg-violet-300/15 text-violet-200':player.guessUsed?'bg-rose-300/15 text-rose-200':'bg-emerald-300/10 text-emerald-200'):(player.hasPickedCard?'bg-emerald-300/10 text-emerald-200':'bg-white/[.06] text-slate-400')}`}>{isPartyMode?(isPartyRoundHost?'Ведёт раунд':player.guessUsed?'Попытка сгорела':`осталось ${player.remaining}`):(player.hasPickedCard?'Герой выбран':'Выбирает героя')}</span></span></li>;})}</ul></div>
+        {(isPartyMode||room.players.some(player=>player.score>0))&&<div className="mt-5"><h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500"><Trophy size={13} className="text-amber-300"/>Таблица очков</h3><ul className="space-y-1.5">{sortedRoomPlayers.map((player,index)=><li key={player.id} className="flex items-center justify-between rounded-lg border border-white/[.06] bg-white/[.02] px-3 py-1.5 text-xs"><span className="flex min-w-0 items-center gap-2 truncate text-slate-200"><span className="w-4 font-bold text-slate-500">{index+1}.</span>{player.isHost&&<Crown size={12} className="shrink-0 text-amber-300"/>}<span className="truncate font-semibold">{player.name}{player.id===mySocketId?' (вы)':''}</span></span><span className="shrink-0 font-bold text-amber-200 tabular-nums">{player.score} очк.</span></li>)}</ul></div>}
+        <div className="mt-5 grid gap-2 sm:grid-cols-2"><button onClick={()=>void startNewRound()} className="rounded-lg bg-violet-300 px-3 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-40">{isPartyMode?'Новый раунд (смена ведущего)':'Новый раунд для всех'}</button><button onClick={()=>void leaveRoom()} className="rounded-lg border border-rose-200/15 px-3 py-2.5 text-xs font-semibold text-rose-200 hover:bg-rose-300/[.06]">Выйти из комнаты</button></div></>}
       {roomError&&<p role="alert" className="mt-4 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{roomError}</p>}
     </section></div>}
 
@@ -770,7 +986,10 @@ export default function App() {
     </section></div>}
     <AdminModal open={adminOpen} onClose={()=>setAdminOpen(false)} activeDeck={deck} onCommunityUpdated={refreshCommunityDecks}/>
 
-    {details&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!replacingCard&&setDetails(null)}><section role="dialog" aria-modal="true" aria-labelledby="dossier-title" onClick={event=>event.stopPropagation()} className="w-full max-w-lg rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div className="flex items-start gap-3"><div className="mt-1 h-10 w-1 rounded-full" style={{backgroundColor:details.accentColor}}/><CardAvatar src={showImages ? details.imageUrl : undefined} alt={details.name} size="lg" imageStyle={details.imageStyle} accentColor={details.accentColor} showPlaceholder={showImages}/><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">Досье персонажа</p><h2 id="dossier-title" className="mt-1 text-xl font-bold text-white">{details.name}</h2><p className="mt-1 text-xs text-slate-400">{details.tagline}</p></div></div><button aria-label="Закрыть" disabled={replacingCard} onClick={()=>setDetails(null)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-40"><X size={18}/></button></div><p className="text-sm leading-relaxed text-slate-300">{details.dossier.summary}</p><div className="mt-5"><h3 className="mb-2 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Факты</h3><ul className="space-y-2">{details.dossier.facts.map(fact=><li key={fact} className="flex gap-2 text-sm leading-relaxed text-slate-300"><span className="mt-2 h-1 w-1 shrink-0 rounded-full" style={{backgroundColor:details.accentColor}}/>{fact}</li>)}</ul></div><button disabled={replacingCard} onClick={()=>selectCard(details)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Check size={16}/>Выбрать своим персонажем</button><button disabled={replacingCard} onClick={()=>void replaceCard()} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-violet-200/25 hover:text-white disabled:opacity-50">{replacingCard?<><RefreshCw size={15} className="animate-spin"/>Подбираем замену...</>:<><RefreshCw size={15}/>{deck.poolId?'Заменить карточку из базы':'Заменить карточку (ИИ)'}</>}</button>{replacementError&&<p role="alert" className="mt-2 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{replacementError}</p>}</section></div>}
+    {details&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!replacingCard&&setDetails(null)}><section role="dialog" aria-modal="true" aria-labelledby="dossier-title" onClick={event=>event.stopPropagation()} className="w-full max-w-lg rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div className="flex items-start gap-3"><div className="mt-1 h-10 w-1 rounded-full" style={{backgroundColor:details.accentColor}}/><CardAvatar src={showImages ? details.imageUrl : undefined} alt={details.name} size="lg" imageStyle={details.imageStyle} accentColor={details.accentColor} showPlaceholder={showImages}/><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">Досье персонажа</p><h2 id="dossier-title" className="mt-1 text-xl font-bold text-white">{details.name}</h2><p className="mt-1 text-xs text-slate-400">{details.tagline}</p></div></div><button aria-label="Закрыть" disabled={replacingCard} onClick={()=>setDetails(null)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-40"><X size={18}/></button></div><p className="text-sm leading-relaxed text-slate-300">{details.dossier.summary}</p><div className="mt-5"><h3 className="mb-2 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Факты</h3><ul className="space-y-2">{details.dossier.facts.map(fact=><li key={fact} className="flex gap-2 text-sm leading-relaxed text-slate-300"><span className="mt-2 h-1 w-1 shrink-0 rounded-full" style={{backgroundColor:details.accentColor}}/>{fact}</li>)}</ul></div>{!isPartyMode&&<button disabled={replacingCard} onClick={()=>selectCard(details)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Check size={16}/>Выбрать своим персонажем</button>}{isPartyPickingHost&&<button disabled={replacingCard||partyBusy} onClick={()=>{const chosen=details;setDetails(null);void handlePickSecret(chosen);}} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Check size={16}/>Загадать этого героя</button>}<button disabled={replacingCard} onClick={()=>void replaceCard()} className={`${!isPartyMode||isPartyPickingHost?'mt-2':'mt-6'} flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-violet-200/25 hover:text-white disabled:opacity-50`}>{replacingCard?<><RefreshCw size={15} className="animate-spin"/>Подбираем замену...</>:<><RefreshCw size={15}/>{deck.poolId?'Заменить карточку из базы':'Заменить карточку (ИИ)'}</>}</button>{replacementError&&<p role="alert" className="mt-2 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{replacementError}</p>}</section></div>}
+    {confirmSecretCard&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!partyBusy&&setConfirmSecretCard(null)}><section role="dialog" aria-modal="true" aria-labelledby="secret-confirm-title" onClick={event=>event.stopPropagation()} className="w-full max-w-sm rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl"><div className="flex items-center gap-3"><CardAvatar src={showImages?confirmSecretCard.imageUrl:undefined} alt={confirmSecretCard.name} size="sm" imageStyle={confirmSecretCard.imageStyle} accentColor={confirmSecretCard.accentColor} showPlaceholder={showImages}/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-violet-300">Тайный выбор ведущего</p><h2 id="secret-confirm-title" className="truncate text-base font-bold text-white">Загадать «{confirmSecretCard.name}»?</h2></div></div><p className="mt-3 text-xs text-slate-400">Только вы будете знать этого персонажа, пока кто-то не угадает или не закончатся попытки.</p><div className="mt-4 grid grid-cols-2 gap-2"><button type="button" disabled={partyBusy} onClick={()=>setConfirmSecretCard(null)} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/[.06] disabled:opacity-50">Отмена</button><button type="button" disabled={partyBusy} onClick={()=>void handlePickSecret(confirmSecretCard)} className="rounded-xl bg-violet-300 px-3 py-2.5 text-xs font-bold text-slate-950 hover:bg-violet-200 disabled:opacity-50">Загадать!</button></div></section></div>}
+    {confirmGuessCard&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!partyBusy&&setConfirmGuessCard(null)}><section role="dialog" aria-modal="true" aria-labelledby="guess-confirm-title" onClick={event=>event.stopPropagation()} className="w-full max-w-sm rounded-t-2xl border border-amber-300/25 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl"><div className="flex items-center gap-3"><CardAvatar src={showImages?confirmGuessCard.imageUrl:undefined} alt={confirmGuessCard.name} size="sm" imageStyle={confirmGuessCard.imageStyle} accentColor={confirmGuessCard.accentColor} showPlaceholder={showImages}/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-amber-300">Финальная догадка</p><h2 id="guess-confirm-title" className="truncate text-base font-bold text-white">Угадать «{confirmGuessCard.name}»?</h2></div></div><p className="mt-3 text-xs text-slate-300">У тебя 1 попытка в раунде! При промахе ведущий получит +1 очко, а твоя попытка сгорит.</p><div className="mt-4 grid grid-cols-2 gap-2"><button type="button" disabled={partyBusy} onClick={()=>setConfirmGuessCard(null)} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/[.06] disabled:opacity-50">Отмена</button><button type="button" disabled={partyBusy} onClick={()=>void handleSubmitGuess(confirmGuessCard)} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-300 px-3 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-200 disabled:opacity-50"><Target size={14}/>Выстрелить!</button></div></section></div>}
+    {showRoundOverModal&&partyRoundResult&&room?.party&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>setDismissedRoundOverNumber(room.party!.roundNumber)}><section role="dialog" aria-modal="true" aria-labelledby="round-over-title" onClick={event=>event.stopPropagation()} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-emerald-300/25 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="flex items-start justify-between gap-2"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-300">Итоги раунда {room.party.roundNumber}</p><h2 id="round-over-title" className="mt-1 text-xl font-bold text-white">{partyRoundResult.winnerType==='detective'?`Победа: ${partyRoundResult.winnerName}!`:`Ведущий ${partyRoundResult.winnerName} победил!`}</h2><p className="mt-1 text-xs text-slate-300">{partyRoundResult.reason}</p></div><button type="button" aria-label="Посмотреть поле" onClick={()=>setDismissedRoundOverNumber(room.party!.roundNumber)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><X size={18}/></button></div><div className="mt-4 flex items-center gap-3.5 rounded-xl border border-white/10 bg-[#0e1016] p-3"><CardAvatar src={showImages?revealedSecretCard?.imageUrl:undefined} alt={partyRoundResult.secretCardName} size="lg" imageStyle={revealedSecretCard?.imageStyle} accentColor={revealedSecretCard?.accentColor} showPlaceholder={showImages}/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Загаданный герой</p><p className="mt-1 truncate text-lg font-bold text-white">{partyRoundResult.secretCardName}</p>{revealedSecretCard?.tagline&&<p className="mt-0.5 text-xs text-slate-400">{revealedSecretCard.tagline}</p>}{Object.entries(partyRoundResult.pointsAwarded).length>0&&<p className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-300/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-200"><Trophy size={11}/>+{Object.values(partyRoundResult.pointsAwarded)[0]} очк. в этом раунде</p>}</div></div><div className="mt-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Таблица очков</h3><ul className="space-y-1.5">{sortedRoomPlayers.map((player,index)=><li key={player.id} className="flex items-center justify-between rounded-lg border border-white/[.06] bg-white/[.025] px-3 py-2 text-xs"><span className="flex min-w-0 items-center gap-2 truncate text-slate-200"><span className="w-4 font-bold text-slate-500">{index+1}.</span>{player.isHost&&<Crown size={12} className="shrink-0 text-amber-300"/>}<span className="truncate font-semibold">{player.name}{player.id===mySocketId?' (вы)':''}</span></span><span className="shrink-0 font-bold text-amber-200 tabular-nums">{player.score} очк.</span></li>)}</ul></div><div className="mt-5 flex flex-col gap-2">{(room.party.hostPlayerId===mySocketId||myRoomPlayer?.isHost)&&<button type="button" disabled={partyBusy} onClick={()=>void handleNextPartyRound()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-violet-200 disabled:opacity-50"><Sparkles size={15}/>Следующий раунд (новый ведущий)</button>}<div className="grid grid-cols-2 gap-2"><button type="button" onClick={()=>{setDismissedRoundOverNumber(room.party!.roundNumber);setPickerOpen(true);}} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/[.06]">Сменить тему</button><button type="button" onClick={()=>setDismissedRoundOverNumber(room.party!.roundNumber)} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-400 hover:bg-white/[.06]">Посмотреть поле</button></div></div></section></div>}
     {notice&&<div role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-white/10 bg-[#20232d] px-4 py-2 text-sm text-slate-200">{notice}<button onClick={()=>setNotice('')} className="ml-3 text-slate-400">×</button></div>}
   </div>;
 }
