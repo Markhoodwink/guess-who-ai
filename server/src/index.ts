@@ -5,6 +5,7 @@ import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
+import gameOfThronesPreset from './data/gameOfThrones.js';
 import { presetDecks } from './data/presetDecks.js';
 import { cardPools, getPoolSummaries, pickReplacementFromPool, rollPoolDeck } from './data/pools/index.js';
 import { cacheDeck, getCachedDeck } from './services/deckCache.js';
@@ -109,6 +110,11 @@ app.get('/api/decks/presets', (_req, res) => res.json({
     return { ...deck, cards, previewImages };
   })
 }));
+app.get('/api/decks/game-of-thrones', (_req, res) => {
+  const cards = applyCatalogPortraits(gameOfThronesPreset.id, gameOfThronesPreset.cards);
+  const previewImages = cards.map(card => card.imageUrl).filter((url): url is string => Boolean(url)).slice(0, 2);
+  return res.json({ deck: { ...gameOfThronesPreset, poolId: 'game-of-thrones', cards, previewImages } });
+});
 app.get('/api/pools', async (_req, res) => res.json({ pools: await getPoolSummaries() }));
 app.post('/api/pools/:poolId/roll', async (req, res) => {
   const count = req.body?.count === 24 ? 24 : 16;

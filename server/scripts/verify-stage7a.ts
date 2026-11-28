@@ -1,7 +1,12 @@
+import { statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { presetDecks } from '../src/data/presetDecks.js';
 import { cardPools, rollPoolDeck } from '../src/data/pools/index.js';
 import { applyCatalogPortraits } from '../src/services/portraitService.js';
 import type { CharacterCard, Deck } from '../src/types.js';
+
+const clientPublicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/public');
 
 const forbiddenPhrases = [
   'заметная фигура', 'герой большого приключения', 'участник большой истории',
@@ -10,7 +15,7 @@ const forbiddenPhrases = [
 const forbiddenTags = new Set(['персонаж', 'канон', 'видеоигра', 'телесериал', 'известная личность', 'популярная культура']);
 const excludedIds = new Set(['dota2-heroes', 'dota2-items', 'clash-royale']);
 const expectedPortraits: Record<string, number> = {
-  'game-of-thrones': 16, 'harry-potter': 16, marvel: 16, dexter: 16, lotr: 16,
+  'game-of-thrones': 50, 'harry-potter': 16, 'marvel': 16, dexter: 16, lotr: 16,
   'death-note': 16, naruto: 16, 'the-boys': 16, 'breaking-bad': 16,
   'cyberpunk-2077': 16, rdr2: 16, 'rick-and-morty': 31, 'world-leaders': 36,
   'global-bloggers': 27, 'ru-bloggers': 28, 'us-rap': 30, 'ru-rap': 30, 'all-musicians': 90
@@ -64,8 +69,20 @@ for (const pool of cardPools) {
   verifyCards(pool.id, cards, catalogText);
   let portraitCount: string | undefined;
   if (!excludedIds.has(pool.id)) {
-    const matched = applyCatalogPortraits(pool.id, cards).filter(card => Boolean(card.imageUrl)).length;
+    const withPortraits = applyCatalogPortraits(pool.id, cards);
+    const matched = withPortraits.filter(card => Boolean(card.imageUrl)).length;
     if (expectedPortraits[pool.id] !== undefined && matched !== expectedPortraits[pool.id]) failures.push(`${pool.id}: портреты ${matched}/${cards.length}, ожидалось ${expectedPortraits[pool.id]}/${cards.length}`);
+    for (const card of withPortraits) {
+      if (card.imageUrl?.startsWith('/portraits/')) {
+        const filePath = path.join(clientPublicDir, card.imageUrl.slice(1));
+        try {
+          const minBytes = pool.id === 'game-of-thrones' ? 5120 : 100;
+          if (statSync(filePath).size < minBytes) failures.push(`${pool.id}/${card.name}: слишком маленький локальный файл портрета`);
+        } catch {
+          failures.push(`${pool.id}/${card.name}: отсутствует локальный файл ${card.imageUrl}`);
+        }
+      }
+    }
     portraitCount = `${matched}/${cards.length}`;
   }
   reports.push({ type: 'pool', id: pool.id, cards: cards.length, ...(portraitCount ? { portraits: portraitCount } : {}) });

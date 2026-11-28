@@ -4,6 +4,7 @@ export const mockDeck: Deck = {
   id: 'game-of-thrones',
   theme: 'Игра престолов',
   category: 'Кино и сериалы',
+  poolId: 'game-of-thrones',
   cards: [
     {
       id: 'game-of-thrones-01-арья-старк',

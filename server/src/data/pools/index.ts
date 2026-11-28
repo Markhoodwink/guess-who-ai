@@ -4,6 +4,7 @@ import { applyCatalogPortraits } from '../../services/portraitService.js';
 import { clashRoyalePool } from './clashRoyalePool.js';
 import { dota2HeroesPool } from './dota2HeroesPool.js';
 import { dota2ItemsPool } from './dota2ItemsPool.js';
+import { gameOfThronesPool } from './gameOfThronesPool.js';
 import { rickAndMortyPool } from './rickAndMortyPool.js';
 import { worldLeadersPool } from './worldLeadersPool.js';
 import { globalBloggersPool, ruBloggersPool } from './bloggersPools.js';
@@ -17,7 +18,7 @@ export interface CardPool {
   getCards: () => Promise<CharacterCard[]> | CharacterCard[];
 }
 
-export const cardPools: CardPool[] = [dota2HeroesPool, dota2ItemsPool, clashRoyalePool, rickAndMortyPool, worldLeadersPool, globalBloggersPool, ruBloggersPool, usRapPool, ruRapPool, allMusiciansPool].map(pool => ({ ...pool, getCards: () => pool.cards }));
+export const cardPools: CardPool[] = [dota2HeroesPool, dota2ItemsPool, clashRoyalePool, gameOfThronesPool, rickAndMortyPool, worldLeadersPool, globalBloggersPool, ruBloggersPool, usRapPool, ruRapPool, allMusiciansPool].map(pool => ({ ...pool, getCards: () => pool.cards }));
 
 export async function getPoolSummaries(): Promise<CardPoolSummary[]> {
   return Promise.all(cardPools.map(async pool => {
