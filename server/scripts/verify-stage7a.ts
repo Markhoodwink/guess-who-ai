@@ -15,8 +15,8 @@ const forbiddenPhrases = [
 const forbiddenTags = new Set(['персонаж', 'канон', 'видеоигра', 'телесериал', 'известная личность', 'популярная культура']);
 const excludedIds = new Set(['dota2-heroes', 'dota2-items', 'clash-royale']);
 const expectedPortraits: Record<string, number> = {
-  'game-of-thrones': 50, 'harry-potter': 16, 'marvel': 16, dexter: 16, lotr: 16,
-  'death-note': 16, naruto: 16, 'the-boys': 16, 'breaking-bad': 16,
+  'game-of-thrones': 50, 'harry-potter': 48, 'marvel': 48, dexter: 32, lotr: 36,
+  'death-note': 16, naruto: 16, 'the-boys': 36, 'breaking-bad': 36,
   'cyberpunk-2077': 16, rdr2: 16, 'rick-and-morty': 31, 'world-leaders': 36,
   'global-bloggers': 27, 'ru-bloggers': 28, 'us-rap': 30, 'ru-rap': 30, 'all-musicians': 90
 };
@@ -75,8 +75,10 @@ for (const pool of cardPools) {
     for (const card of withPortraits) {
       if (card.imageUrl?.startsWith('/portraits/')) {
         const filePath = path.join(clientPublicDir, card.imageUrl.slice(1));
+const strictLocalPools = new Set(['game-of-thrones', 'harry-potter', 'marvel', 'lotr', 'breaking-bad', 'the-boys', 'dexter']);
+// ...
         try {
-          const minBytes = pool.id === 'game-of-thrones' ? 5120 : 100;
+          const minBytes = strictLocalPools.has(pool.id) ? 5120 : 100;
           if (statSync(filePath).size < minBytes) failures.push(`${pool.id}/${card.name}: слишком маленький локальный файл портрета`);
         } catch {
           failures.push(`${pool.id}/${card.name}: отсутствует локальный файл ${card.imageUrl}`);

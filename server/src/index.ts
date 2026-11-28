@@ -6,6 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import gameOfThronesPreset from './data/gameOfThrones.js';
+import { breakingBad, dexter, lotr, theBoys } from './data/presets/cinemaAndFantasy.js';
+import { harryPotter, marvel } from './data/presets/legacy.js';
 import { presetDecks } from './data/presetDecks.js';
 import { cardPools, getPoolSummaries, pickReplacementFromPool, rollPoolDeck } from './data/pools/index.js';
 import { cacheDeck, getCachedDeck } from './services/deckCache.js';
@@ -110,15 +112,28 @@ app.get('/api/decks/presets', (_req, res) => res.json({
     return { ...deck, cards, previewImages };
   })
 }));
-app.get('/api/decks/game-of-thrones', (_req, res) => {
-  const cards = applyCatalogPortraits(gameOfThronesPreset.id, gameOfThronesPreset.cards);
+const legacyPoolDecks = new Map<string, Deck>([
+  ['game-of-thrones', gameOfThronesPreset],
+  ['harry-potter', harryPotter],
+  ['marvel', marvel],
+  ['marvel-mcu', marvel],
+  ['lotr', lotr],
+  ['breaking-bad', breakingBad],
+  ['the-boys', theBoys],
+  ['dexter', dexter],
+]);
+app.get('/api/decks/:deckId', (req, res, next) => {
+  const legacyDeck = legacyPoolDecks.get(req.params.deckId);
+  if (!legacyDeck) return next();
+  const cards = applyCatalogPortraits(legacyDeck.id, legacyDeck.cards);
   const previewImages = cards.map(card => card.imageUrl).filter((url): url is string => Boolean(url)).slice(0, 2);
-  return res.json({ deck: { ...gameOfThronesPreset, poolId: 'game-of-thrones', cards, previewImages } });
+  return res.json({ deck: { ...legacyDeck, poolId: legacyDeck.id, cards, previewImages } });
 });
 app.get('/api/pools', async (_req, res) => res.json({ pools: await getPoolSummaries() }));
 app.post('/api/pools/:poolId/roll', async (req, res) => {
   const count = req.body?.count === 24 ? 24 : 16;
-  const deck = await rollPoolDeck(req.params.poolId, count);
+  const normalizedPoolId = req.params.poolId === 'marvel-mcu' ? 'marvel' : req.params.poolId;
+  const deck = await rollPoolDeck(normalizedPoolId, count);
   if (!deck) return res.status(404).json({ error: 'База карточек не найдена.' });
   return res.json({ deck });
 });

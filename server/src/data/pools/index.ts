@@ -1,11 +1,17 @@
 import type { CardPoolSummary, CharacterCard, Deck } from '../../types.js';
 import { applyDeckColors } from '../../services/deckGenerator.js';
 import { applyCatalogPortraits } from '../../services/portraitService.js';
+import { breakingBadPool } from './breakingBadPool.js';
 import { clashRoyalePool } from './clashRoyalePool.js';
+import { dexterPool } from './dexterPool.js';
 import { dota2HeroesPool } from './dota2HeroesPool.js';
 import { dota2ItemsPool } from './dota2ItemsPool.js';
 import { gameOfThronesPool } from './gameOfThronesPool.js';
+import { harryPotterPool } from './harryPotterPool.js';
+import { lotrPool } from './lotrPool.js';
+import { marvelPool } from './marvelPool.js';
 import { rickAndMortyPool } from './rickAndMortyPool.js';
+import { theBoysPool } from './theBoysPool.js';
 import { worldLeadersPool } from './worldLeadersPool.js';
 import { globalBloggersPool, ruBloggersPool } from './bloggersPools.js';
 import { allMusiciansPool, ruRapPool, usRapPool } from './musiciansPools.js';
@@ -18,7 +24,7 @@ export interface CardPool {
   getCards: () => Promise<CharacterCard[]> | CharacterCard[];
 }
 
-export const cardPools: CardPool[] = [dota2HeroesPool, dota2ItemsPool, clashRoyalePool, gameOfThronesPool, rickAndMortyPool, worldLeadersPool, globalBloggersPool, ruBloggersPool, usRapPool, ruRapPool, allMusiciansPool].map(pool => ({ ...pool, getCards: () => pool.cards }));
+export const cardPools: CardPool[] = [dota2HeroesPool, dota2ItemsPool, clashRoyalePool, gameOfThronesPool, harryPotterPool, marvelPool, lotrPool, breakingBadPool, theBoysPool, dexterPool, rickAndMortyPool, worldLeadersPool, globalBloggersPool, ruBloggersPool, usRapPool, ruRapPool, allMusiciansPool].map(pool => ({ ...pool, getCards: () => pool.cards }));
 
 export async function getPoolSummaries(): Promise<CardPoolSummary[]> {
   return Promise.all(cardPools.map(async pool => {
