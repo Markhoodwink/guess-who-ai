@@ -46,20 +46,20 @@ export const BoardCard = memo(function BoardCard({
           onToggleCrossed(card.id);
         }
       }}
-      className={`group relative min-h-[142px] cursor-pointer overflow-hidden rounded-xl border p-3 transition-[transform,opacity,border-color] duration-200 sm:min-h-[166px] sm:p-4 ${
+      className={`group relative min-h-[142px] cursor-pointer select-none overflow-hidden rounded-xl border p-3 transition-[transform,opacity,border-color] duration-200 sm:min-h-[166px] sm:p-4 ${
         isCrossed
           ? 'scale-[.98] border-white/[.04] bg-[#111319]/60 opacity-40'
           : 'border-white/[.085] bg-[#151821]/90 hover:-translate-y-0.5 hover:border-white/20 hover:bg-[#1a1e29]'
       }`}
     >
-      <div className="absolute inset-x-0 top-0 z-20 h-[3px]" style={{ backgroundColor: card.accentColor }} />
-      <div className="absolute right-2 top-2 z-20 flex items-center gap-1">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[3px]" style={{ backgroundColor: card.accentColor }} />
+      <div className="pointer-events-none absolute right-2 top-2 z-20 flex items-center gap-1">
         {canEditAiCards && (
           <div
             className={`flex items-center gap-1 transition-opacity duration-200 ${
               busyAction
-                ? 'opacity-100'
-                : 'touch-action-visible opacity-75 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'
+                ? 'pointer-events-auto opacity-100'
+                : 'touch-action-visible pointer-events-auto opacity-75 sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100'
             }`}
           >
             <button
@@ -90,7 +90,7 @@ export const BoardCard = memo(function BoardCard({
             </button>
           </div>
         )}
-        {card.dossier.facts.length > 0 && (
+        {Boolean(card.dossier?.facts?.length || card.dossier?.summary) && (
           <button
             type="button"
             aria-label={`Досье: ${card.name}`}
@@ -98,7 +98,7 @@ export const BoardCard = memo(function BoardCard({
               event.stopPropagation();
               onOpenDetails(card);
             }}
-            className="grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/55 text-white/90 hover:bg-black/75"
+            className="pointer-events-auto grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-black/55 text-white/90 hover:bg-black/75"
           >
             <Info size={14} />
           </button>

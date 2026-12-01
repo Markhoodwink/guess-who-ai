@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { io, type Socket } from 'socket.io-client';
 import { QRCodeSVG } from 'qrcode.react';
 import { Check, ChevronDown, Crown, Copy, Eye, EyeOff, Image, ImageOff, LoaderCircle, RefreshCw, RotateCcw, Send, Shuffle, Sparkles, Target, Trophy, Users, Volume2, VolumeX, WandSparkles, X } from 'lucide-react';
@@ -122,6 +123,9 @@ export default function App() {
   const progressTimerRef = useRef<number | null>(null);
   const pendingProgressRef = useRef<{ code: string; roundId: number; remaining: number; hasPickedCard: boolean; key: string } | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
+  const replaceAbortRef = useRef<AbortController | null>(null);
+  const detailsRef = useRef<CharacterCard | null>(details);
+  detailsRef.current = details;
   const crownClicksRef = useRef<number[]>([]);
   const remaining = deck.cards.length - crossed.size;
   const compactGrid = deck.cards.length > 16;
@@ -394,6 +398,20 @@ export default function App() {
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === 'KeyM') {
         event.preventDefault();
         setAdminOpen(true);
+        return;
+      }
+      if (event.key === 'Escape') {
+        if (confirmGuessCard) { setConfirmGuessCard(null); return; }
+        if (confirmSecretCard) { setConfirmSecretCard(null); return; }
+        if (details) {
+          replaceAbortRef.current?.abort();
+          replaceAbortRef.current = null;
+          setReplacingCard(false);
+          setDetails(null);
+          return;
+        }
+        if (pickerOpen && !generating) { setPickerOpen(false); return; }
+        if (roomOpen) { setRoomOpen(false); return; }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -405,7 +423,7 @@ export default function App() {
       window.removeEventListener('beforeunload', flushStorageWrites);
       flushStorageWrites();
     };
-  }, []);
+  }, [confirmGuessCard, confirmSecretCard, details, pickerOpen, generating, roomOpen]);
 
   const handleCrownClick = () => {
     const now = Date.now();
@@ -554,6 +572,7 @@ export default function App() {
       setBusyCards(prev => ({ ...prev, [rejected.id]: 'replace' }));
     }
     const controller = new AbortController();
+    if (fromModal) replaceAbortRef.current = controller;
     const timeoutId = window.setTimeout(() => controller.abort(), 65_000);
     try {
       const response = await fetch('/api/decks/replace-card', {
@@ -588,19 +607,30 @@ export default function App() {
       }
       notify(`Заменено: «${rejected.name}» → «${result.card.name}» · ${result.source}`);
     } catch (error) {
+      if (fromModal && controller.signal.aborted && !detailsRef.current) return;
       const isTimeout = error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
       const message = isTimeout ? 'ИИ не успел заменить карточку вовремя. Попробуйте ещё раз.' : error instanceof Error ? error.message : 'Не удалось заменить карточку.';
       if (fromModal) setReplacementError(message);
       else notify(message);
     } finally {
       window.clearTimeout(timeoutId);
-      if (fromModal) setReplacingCard(false);
+      if (fromModal) {
+        if (replaceAbortRef.current === controller) replaceAbortRef.current = null;
+        setReplacingCard(false);
+      }
       else setBusyCards(prev => { const next = { ...prev }; delete next[rejected.id]; return next; });
     }
   }, [notify, replacingCard, requestRoomEvent, updateCrossed]);
   const replaceCard = () => {
     if (details) void replaceCardTarget(details, true);
   };
+  const closeDetails = useCallback(() => {
+    replaceAbortRef.current?.abort();
+    replaceAbortRef.current = null;
+    setReplacingCard(false);
+    setReplacementError('');
+    setDetails(null);
+  }, []);
   const handleReplaceCard = useCallback((card: CharacterCard) => {
     void replaceCardTarget(card, false);
   }, [replaceCardTarget]);
@@ -986,10 +1016,127 @@ export default function App() {
     </section></div>}
     <AdminModal open={adminOpen} onClose={()=>setAdminOpen(false)} activeDeck={deck} onCommunityUpdated={refreshCommunityDecks}/>
 
-    {details&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!replacingCard&&setDetails(null)}><section role="dialog" aria-modal="true" aria-labelledby="dossier-title" onClick={event=>event.stopPropagation()} className="w-full max-w-lg rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="mb-5 flex items-start justify-between"><div className="flex items-start gap-3"><div className="mt-1 h-10 w-1 rounded-full" style={{backgroundColor:details.accentColor}}/><CardAvatar src={showImages ? details.imageUrl : undefined} alt={details.name} size="lg" imageStyle={details.imageStyle} accentColor={details.accentColor} showPlaceholder={showImages}/><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">Досье персонажа</p><h2 id="dossier-title" className="mt-1 text-xl font-bold text-white">{details.name}</h2><p className="mt-1 text-xs text-slate-400">{details.tagline}</p></div></div><button aria-label="Закрыть" disabled={replacingCard} onClick={()=>setDetails(null)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-40"><X size={18}/></button></div><p className="text-sm leading-relaxed text-slate-300">{details.dossier.summary}</p><div className="mt-5"><h3 className="mb-2 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Факты</h3><ul className="space-y-2">{details.dossier.facts.map(fact=><li key={fact} className="flex gap-2 text-sm leading-relaxed text-slate-300"><span className="mt-2 h-1 w-1 shrink-0 rounded-full" style={{backgroundColor:details.accentColor}}/>{fact}</li>)}</ul></div>{!isPartyMode&&<button disabled={replacingCard} onClick={()=>selectCard(details)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Check size={16}/>Выбрать своим персонажем</button>}{isPartyPickingHost&&<button disabled={replacingCard||partyBusy} onClick={()=>{const chosen=details;setDetails(null);void handlePickSecret(chosen);}} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"><Check size={16}/>Загадать этого героя</button>}<button disabled={replacingCard} onClick={()=>void replaceCard()} className={`${!isPartyMode||isPartyPickingHost?'mt-2':'mt-6'} flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-violet-200/25 hover:text-white disabled:opacity-50`}>{replacingCard?<><RefreshCw size={15} className="animate-spin"/>Подбираем замену...</>:<><RefreshCw size={15}/>{deck.poolId?'Заменить карточку из базы':'Заменить карточку (ИИ)'}</>}</button>{replacementError&&<p role="alert" className="mt-2 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">{replacementError}</p>}</section></div>}
-    {confirmSecretCard&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!partyBusy&&setConfirmSecretCard(null)}><section role="dialog" aria-modal="true" aria-labelledby="secret-confirm-title" onClick={event=>event.stopPropagation()} className="w-full max-w-sm rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl"><div className="flex items-center gap-3"><CardAvatar src={showImages?confirmSecretCard.imageUrl:undefined} alt={confirmSecretCard.name} size="sm" imageStyle={confirmSecretCard.imageStyle} accentColor={confirmSecretCard.accentColor} showPlaceholder={showImages}/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-violet-300">Тайный выбор ведущего</p><h2 id="secret-confirm-title" className="truncate text-base font-bold text-white">Загадать «{confirmSecretCard.name}»?</h2></div></div><p className="mt-3 text-xs text-slate-400">Только вы будете знать этого персонажа, пока кто-то не угадает или не закончатся попытки.</p><div className="mt-4 grid grid-cols-2 gap-2"><button type="button" disabled={partyBusy} onClick={()=>setConfirmSecretCard(null)} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/[.06] disabled:opacity-50">Отмена</button><button type="button" disabled={partyBusy} onClick={()=>void handlePickSecret(confirmSecretCard)} className="rounded-xl bg-violet-300 px-3 py-2.5 text-xs font-bold text-slate-950 hover:bg-violet-200 disabled:opacity-50">Загадать!</button></div></section></div>}
-    {confirmGuessCard&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>!partyBusy&&setConfirmGuessCard(null)}><section role="dialog" aria-modal="true" aria-labelledby="guess-confirm-title" onClick={event=>event.stopPropagation()} className="w-full max-w-sm rounded-t-2xl border border-amber-300/25 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl"><div className="flex items-center gap-3"><CardAvatar src={showImages?confirmGuessCard.imageUrl:undefined} alt={confirmGuessCard.name} size="sm" imageStyle={confirmGuessCard.imageStyle} accentColor={confirmGuessCard.accentColor} showPlaceholder={showImages}/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-amber-300">Финальная догадка</p><h2 id="guess-confirm-title" className="truncate text-base font-bold text-white">Угадать «{confirmGuessCard.name}»?</h2></div></div><p className="mt-3 text-xs text-slate-300">У тебя 1 попытка в раунде! При промахе ведущий получит +1 очко, а твоя попытка сгорит.</p><div className="mt-4 grid grid-cols-2 gap-2"><button type="button" disabled={partyBusy} onClick={()=>setConfirmGuessCard(null)} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/[.06] disabled:opacity-50">Отмена</button><button type="button" disabled={partyBusy} onClick={()=>void handleSubmitGuess(confirmGuessCard)} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-300 px-3 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-200 disabled:opacity-50"><Target size={14}/>Выстрелить!</button></div></section></div>}
-    {showRoundOverModal&&partyRoundResult&&room?.party&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={()=>setDismissedRoundOverNumber(room.party!.roundNumber)}><section role="dialog" aria-modal="true" aria-labelledby="round-over-title" onClick={event=>event.stopPropagation()} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-emerald-300/25 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="flex items-start justify-between gap-2"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-300">Итоги раунда {room.party.roundNumber}</p><h2 id="round-over-title" className="mt-1 text-xl font-bold text-white">{partyRoundResult.winnerType==='detective'?`Победа: ${partyRoundResult.winnerName}!`:`Ведущий ${partyRoundResult.winnerName} победил!`}</h2><p className="mt-1 text-xs text-slate-300">{partyRoundResult.reason}</p></div><button type="button" aria-label="Посмотреть поле" onClick={()=>setDismissedRoundOverNumber(room.party!.roundNumber)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><X size={18}/></button></div><div className="mt-4 flex items-center gap-3.5 rounded-xl border border-white/10 bg-[#0e1016] p-3"><CardAvatar src={showImages?revealedSecretCard?.imageUrl:undefined} alt={partyRoundResult.secretCardName} size="lg" imageStyle={revealedSecretCard?.imageStyle} accentColor={revealedSecretCard?.accentColor} showPlaceholder={showImages}/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Загаданный герой</p><p className="mt-1 truncate text-lg font-bold text-white">{partyRoundResult.secretCardName}</p>{revealedSecretCard?.tagline&&<p className="mt-0.5 text-xs text-slate-400">{revealedSecretCard.tagline}</p>}{Object.entries(partyRoundResult.pointsAwarded).length>0&&<p className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-300/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-200"><Trophy size={11}/>+{Object.values(partyRoundResult.pointsAwarded)[0]} очк. в этом раунде</p>}</div></div><div className="mt-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Таблица очков</h3><ul className="space-y-1.5">{sortedRoomPlayers.map((player,index)=><li key={player.id} className="flex items-center justify-between rounded-lg border border-white/[.06] bg-white/[.025] px-3 py-2 text-xs"><span className="flex min-w-0 items-center gap-2 truncate text-slate-200"><span className="w-4 font-bold text-slate-500">{index+1}.</span>{player.isHost&&<Crown size={12} className="shrink-0 text-amber-300"/>}<span className="truncate font-semibold">{player.name}{player.id===mySocketId?' (вы)':''}</span></span><span className="shrink-0 font-bold text-amber-200 tabular-nums">{player.score} очк.</span></li>)}</ul></div><div className="mt-5 flex flex-col gap-2">{(room.party.hostPlayerId===mySocketId||myRoomPlayer?.isHost)&&<button type="button" disabled={partyBusy} onClick={()=>void handleNextPartyRound()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-violet-200 disabled:opacity-50"><Sparkles size={15}/>Следующий раунд (новый ведущий)</button>}<div className="grid grid-cols-2 gap-2"><button type="button" onClick={()=>{setDismissedRoundOverNumber(room.party!.roundNumber);setPickerOpen(true);}} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/[.06]">Сменить тему</button><button type="button" onClick={()=>setDismissedRoundOverNumber(room.party!.roundNumber)} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-400 hover:bg-white/[.06]">Посмотреть поле</button></div></div></section></div>}
+    {details && createPortal(
+      <div
+        className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4"
+        onClick={closeDetails}
+      >
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dossier-title"
+          onClick={event => event.stopPropagation()}
+          className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+        >
+          <div className="mb-5 flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="mt-1 h-10 w-1 shrink-0 rounded-full" style={{ backgroundColor: details.accentColor }} />
+              <CardAvatar
+                src={showImages ? details.imageUrl : undefined}
+                alt={details.name}
+                size="lg"
+                imageStyle={details.imageStyle}
+                accentColor={details.accentColor}
+                showPlaceholder={showImages}
+              />
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">Досье персонажа</p>
+                <h2 id="dossier-title" className="mt-1 break-words text-xl font-bold text-white">{details.name}</h2>
+                {details.tagline && <p className="mt-1 text-xs text-slate-400">{details.tagline}</p>}
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Закрыть"
+              onClick={closeDetails}
+              className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <p className="text-sm leading-relaxed text-slate-300">
+            {details.dossier?.summary?.trim() || details.tagline || 'Краткое описание персонажа пока не добавлено.'}
+          </p>
+          <div className="mt-5">
+            <h3 className="mb-2 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Факты</h3>
+            {Array.isArray(details.dossier?.facts) && details.dossier.facts.length > 0 ? (
+              <ul className="space-y-2">
+                {details.dossier.facts.map(fact => (
+                  <li key={fact} className="flex gap-2 text-sm leading-relaxed text-slate-300">
+                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full" style={{ backgroundColor: details.accentColor }} />
+                    <span>{fact}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-400">Дополнительные факты появятся позже.</p>
+            )}
+          </div>
+          {!isPartyMode && (
+            <button
+              type="button"
+              disabled={replacingCard}
+              onClick={() => selectCard(details)}
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"
+            >
+              <Check size={16} />
+              Выбрать своим персонажем
+            </button>
+          )}
+          {isPartyPickingHost && (
+            <button
+              type="button"
+              disabled={replacingCard || partyBusy}
+              onClick={() => {
+                const chosen = details;
+                closeDetails();
+                void handlePickSecret(chosen);
+              }}
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"
+            >
+              <Check size={16} />
+              Загадать этого героя
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={replacingCard}
+            onClick={() => void replaceCard()}
+            className={`${!isPartyMode || isPartyPickingHost ? 'mt-2' : 'mt-6'} flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:border-violet-200/25 hover:text-white disabled:opacity-50`}
+          >
+            {replacingCard ? (
+              <>
+                <RefreshCw size={15} className="animate-spin" />
+                Подбираем замену...
+              </>
+            ) : (
+              <>
+                <RefreshCw size={15} />
+                {deck.poolId ? 'Заменить карточку из базы' : 'Заменить карточку (ИИ)'}
+              </>
+            )}
+          </button>
+          {replacementError && (
+            <p role="alert" className="mt-2 rounded-lg border border-rose-300/20 bg-rose-400/[.07] px-3 py-2 text-xs text-rose-200">
+              {replacementError}
+            </p>
+          )}
+        </section>
+      </div>,
+      document.body
+    )}
+    {confirmSecretCard && createPortal(
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4" onClick={()=>!partyBusy&&setConfirmSecretCard(null)}><section role="dialog" aria-modal="true" aria-labelledby="secret-confirm-title" onClick={event=>event.stopPropagation()} className="w-full max-w-sm rounded-t-2xl border border-white/10 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl"><div className="flex items-center gap-3"><CardAvatar src={showImages?confirmSecretCard.imageUrl:undefined} alt={confirmSecretCard.name} size="sm" imageStyle={confirmSecretCard.imageStyle} accentColor={confirmSecretCard.accentColor} showPlaceholder={showImages}/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-violet-300">Тайный выбор ведущего</p><h2 id="secret-confirm-title" className="truncate text-base font-bold text-white">Загадать «{confirmSecretCard.name}»?</h2></div></div><p className="mt-3 text-xs text-slate-400">Только вы будете знать этого персонажа, пока кто-то не угадает или не закончатся попытки.</p><div className="mt-4 grid grid-cols-2 gap-2"><button type="button" disabled={partyBusy} onClick={()=>setConfirmSecretCard(null)} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/[.06] disabled:opacity-50">Отмена</button><button type="button" disabled={partyBusy} onClick={()=>void handlePickSecret(confirmSecretCard)} className="rounded-xl bg-violet-300 px-3 py-2.5 text-xs font-bold text-slate-950 hover:bg-violet-200 disabled:opacity-50">Загадать!</button></div></section></div>,
+      document.body
+    )}
+    {confirmGuessCard && createPortal(
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4" onClick={()=>!partyBusy&&setConfirmGuessCard(null)}><section role="dialog" aria-modal="true" aria-labelledby="guess-confirm-title" onClick={event=>event.stopPropagation()} className="w-full max-w-sm rounded-t-2xl border border-amber-300/25 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl"><div className="flex items-center gap-3"><CardAvatar src={showImages?confirmGuessCard.imageUrl:undefined} alt={confirmGuessCard.name} size="sm" imageStyle={confirmGuessCard.imageStyle} accentColor={confirmGuessCard.accentColor} showPlaceholder={showImages}/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-amber-300">Финальная догадка</p><h2 id="guess-confirm-title" className="truncate text-base font-bold text-white">Угадать «{confirmGuessCard.name}»?</h2></div></div><p className="mt-3 text-xs text-slate-300">У тебя 1 попытка в раунде! При промахе ведущий получит +1 очко, а твоя попытка сгорит.</p><div className="mt-4 grid grid-cols-2 gap-2"><button type="button" disabled={partyBusy} onClick={()=>setConfirmGuessCard(null)} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/[.06] disabled:opacity-50">Отмена</button><button type="button" disabled={partyBusy} onClick={()=>void handleSubmitGuess(confirmGuessCard)} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-300 px-3 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-200 disabled:opacity-50"><Target size={14}/>Выстрелить!</button></div></section></div>,
+      document.body
+    )}
+    {showRoundOverModal && partyRoundResult && room?.party && createPortal(
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4" onClick={()=>setDismissedRoundOverNumber(room.party!.roundNumber)}><section role="dialog" aria-modal="true" aria-labelledby="round-over-title" onClick={event=>event.stopPropagation()} className="max-h-[92vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl border border-emerald-300/25 bg-[#151821] p-5 shadow-2xl sm:rounded-2xl sm:p-6"><div className="flex items-start justify-between gap-2"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-300">Итоги раунда {room.party.roundNumber}</p><h2 id="round-over-title" className="mt-1 text-xl font-bold text-white">{partyRoundResult.winnerType==='detective'?`Победа: ${partyRoundResult.winnerName}!`:`Ведущий ${partyRoundResult.winnerName} победил!`}</h2><p className="mt-1 text-xs text-slate-300">{partyRoundResult.reason}</p></div><button type="button" aria-label="Посмотреть поле" onClick={()=>setDismissedRoundOverNumber(room.party!.roundNumber)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><X size={18}/></button></div><div className="mt-4 flex items-center gap-3.5 rounded-xl border border-white/10 bg-[#0e1016] p-3"><CardAvatar src={showImages?revealedSecretCard?.imageUrl:undefined} alt={partyRoundResult.secretCardName} size="lg" imageStyle={revealedSecretCard?.imageStyle} accentColor={revealedSecretCard?.accentColor} showPlaceholder={showImages}/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Загаданный герой</p><p className="mt-1 truncate text-lg font-bold text-white">{partyRoundResult.secretCardName}</p>{revealedSecretCard?.tagline&&<p className="mt-0.5 text-xs text-slate-400">{revealedSecretCard.tagline}</p>}{Object.entries(partyRoundResult.pointsAwarded).length>0&&<p className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-300/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-200"><Trophy size={11}/>+{Object.values(partyRoundResult.pointsAwarded)[0]} очк. в этом раунде</p>}</div></div><div className="mt-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Таблица очков</h3><ul className="space-y-1.5">{sortedRoomPlayers.map((player,index)=><li key={player.id} className="flex items-center justify-between rounded-lg border border-white/[.06] bg-white/[.025] px-3 py-2 text-xs"><span className="flex min-w-0 items-center gap-2 truncate text-slate-200"><span className="w-4 font-bold text-slate-500">{index+1}.</span>{player.isHost&&<Crown size={12} className="shrink-0 text-amber-300"/>}<span className="truncate font-semibold">{player.name}{player.id===mySocketId?' (вы)':''}</span></span><span className="shrink-0 font-bold text-amber-200 tabular-nums">{player.score} очк.</span></li>)}</ul></div><div className="mt-5 flex flex-col gap-2">{(room.party.hostPlayerId===mySocketId||myRoomPlayer?.isHost)&&<button type="button" disabled={partyBusy} onClick={()=>void handleNextPartyRound()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-violet-200 disabled:opacity-50"><Sparkles size={15}/>Следующий раунд (новый ведущий)</button>}<div className="grid grid-cols-2 gap-2"><button type="button" onClick={()=>{setDismissedRoundOverNumber(room.party!.roundNumber);setPickerOpen(true);}} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/[.06]">Сменить тему</button><button type="button" onClick={()=>setDismissedRoundOverNumber(room.party!.roundNumber)} className="rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-400 hover:bg-white/[.06]">Посмотреть поле</button></div></div></section></div>,
+      document.body
+    )}
     {notice&&<div role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-white/10 bg-[#20232d] px-4 py-2 text-sm text-slate-200">{notice}<button onClick={()=>setNotice('')} className="ml-3 text-slate-400">×</button></div>}
   </div>;
 }

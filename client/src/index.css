@@ -32,5 +32,5 @@ button { font:inherit; }
 .deck-card-d { animation: deckShuffleD 2.4s ease-in-out infinite; will-change: transform, opacity; }
 .deck-caption-in { animation: deckCaptionIn 0.35s ease-out both; }
 @media (hover: none) {
-  .touch-action-visible { opacity: 0.75 !important; }
+  .touch-action-visible { opacity: 0.75 !important; pointer-events: auto !important; }
 }
